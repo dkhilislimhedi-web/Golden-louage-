@@ -168,7 +168,7 @@ class _PassengerHomeState extends State<PassengerHome> {
       final response = await http
           .get(
             Uri.parse(
-              'https://workerv541js.dkhilislimhedi.workers.dev/passengers/me',
+              'https://golden-louage-api-v542.dkhilislimhedi.workers.dev/passengers/me',
             ),
             headers: {'Authorization': 'Bearer $token'},
           )
@@ -415,7 +415,7 @@ class PassengerBookingsScreen extends StatefulWidget {
 
 class _PassengerBookingsScreenState extends State<PassengerBookingsScreen> {
   static const String _apiUrl =
-      'https://workerv541js.dkhilislimhedi.workers.dev';
+      'https://golden-louage-api-v542.dkhilislimhedi.workers.dev';
 
   List<dynamic> _bookings = [];
   bool _loading = true;
@@ -857,7 +857,7 @@ class SearchResultsScreen extends StatefulWidget {
 
 class _SearchResultsScreenState extends State<SearchResultsScreen> {
   static const String _apiUrl =
-      'https://workerv541js.dkhilislimhedi.workers.dev';
+      'https://golden-louage-api-v542.dkhilislimhedi.workers.dev';
 
   bool _loading = true;
   String? _error;
@@ -1224,7 +1224,7 @@ class AccountScreen extends StatefulWidget {
 
 class _AccountScreenState extends State<AccountScreen> {
   static const String apiUrl =
-      'https://workerv541js.dkhilislimhedi.workers.dev';
+      'https://golden-louage-api-v542.dkhilislimhedi.workers.dev';
 
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
@@ -1682,7 +1682,7 @@ class RoleLoginScreen extends StatefulWidget {
 
 class _RoleLoginScreenState extends State<RoleLoginScreen> {
   static const String _apiUrl =
-      'https://workerv541js.dkhilislimhedi.workers.dev';
+      'https://golden-louage-api-v542.dkhilislimhedi.workers.dev';
 
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
@@ -1944,7 +1944,7 @@ class DriverTripsScreen extends StatefulWidget {
 
 class _DriverTripsScreenState extends State<DriverTripsScreen> {
   static const String _apiUrl =
-      'https://workerv541js.dkhilislimhedi.workers.dev';
+      'https://golden-louage-api-v542.dkhilislimhedi.workers.dev';
 
   List<Map<String, dynamic>> _trips = [];
   List<Map<String, dynamic>> _driverBookings = [];
@@ -2571,7 +2571,7 @@ class AdminSectionScreen extends StatefulWidget {
 
 class _AdminSectionScreenState extends State<AdminSectionScreen> {
   static const String _apiUrl =
-      'https://workerv541js.dkhilislimhedi.workers.dev';
+      'https://golden-louage-api-v542.dkhilislimhedi.workers.dev';
 
   bool get _en => appLocale.value.languageCode == 'en';
   bool get _pending =>
