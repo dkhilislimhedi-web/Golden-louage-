@@ -23,6 +23,25 @@ Future<void> changeAppLanguage(String languageCode) async {
   appLocale.value = Locale(code);
 }
 
+
+abstract class LocaleAwareState<T extends StatefulWidget> extends State<T> {
+  @override
+  void initState() {
+    super.initState();
+    appLocale.addListener(_onLocaleChanged);
+  }
+
+  void _onLocaleChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    appLocale.removeListener(_onLocaleChanged);
+    super.dispose();
+  }
+}
+
 Widget languageSwitch() {
   return ValueListenableBuilder<Locale>(
     valueListenable: appLocale,
@@ -96,7 +115,7 @@ class PassengerHome extends StatefulWidget {
   State<PassengerHome> createState() => _PassengerHomeState();
 }
 
-class _PassengerHomeState extends State<PassengerHome> {
+class _PassengerHomeState extends LocaleAwareState<PassengerHome> {
   List<StationOption> stations = [];
   String? originId;
   String? destinationId;
@@ -119,7 +138,7 @@ class _PassengerHomeState extends State<PassengerHome> {
     } catch (_) {
       if (!mounted) return;
       setState(() => stationsLoading = false);
-      showMessage('تعذر تحميل قائمة المحطات.');
+      showMessage(appLocale.value.languageCode == 'en' ? 'Could not load stations.' : 'تعذر تحميل قائمة المحطات.');
     }
   }
 
@@ -135,12 +154,12 @@ class _PassengerHomeState extends State<PassengerHome> {
     final selectedDestination = findStation(destinationId);
 
     if (selectedOrigin == null || selectedDestination == null) {
-      showMessage('يرجى اختيار محطة الانطلاق والوصول');
+      showMessage(appLocale.value.languageCode == 'en' ? 'Please select origin and destination.' : 'يرجى اختيار محطة الانطلاق والوصول');
       return;
     }
 
     if (selectedOrigin.id == selectedDestination.id) {
-      showMessage('محطة الانطلاق والوصول لا يمكن أن تكونا متطابقتين');
+      showMessage(appLocale.value.languageCode == 'en' ? 'Origin and destination must be different.' : 'محطة الانطلاق والوصول لا يمكن أن تكونا متطابقتين');
       return;
     }
 
@@ -160,7 +179,7 @@ class _PassengerHomeState extends State<PassengerHome> {
     try {
       final user = auth.currentUser;
       if (user == null) {
-        showMessage('يرجى تسجيل الدخول أولاً');
+        showMessage(appLocale.value.languageCode == 'en' ? 'Please log in first.' : 'يرجى تسجيل الدخول أولاً');
         return;
       }
 
@@ -203,7 +222,7 @@ class _PassengerHomeState extends State<PassengerHome> {
       );
     } catch (e) {
       if (mounted) {
-        showMessage('تعذر التحقق من الحساب: $e');
+        showMessage(appLocale.value.languageCode == 'en' ? 'Account verification failed: $e' : 'تعذر التحقق من الحساب: $e');
       }
     }
   }
@@ -222,10 +241,9 @@ class _PassengerHomeState extends State<PassengerHome> {
 
   @override
   Widget build(BuildContext context) {
+    final en = appLocale.value.languageCode == 'en';
     return Directionality(
-      textDirection: appLocale.value.languageCode == 'ar'
-          ? TextDirection.rtl
-          : TextDirection.ltr,
+      textDirection: en ? TextDirection.ltr : TextDirection.rtl,
       child: Scaffold(
         backgroundColor: const Color(0xFFF5F5F5),
         appBar: AppBar(
@@ -238,7 +256,7 @@ class _PassengerHomeState extends State<PassengerHome> {
           centerTitle: true,
           actions: [
         IconButton(
-          tooltip: appLocale == 'ar' ? 'حجوزاتي' : 'My bookings',
+          tooltip: en ? 'My bookings' : 'حجوزاتي',
           icon: const Icon(Icons.confirmation_number_outlined),
           onPressed: _openMyBookings,
         ),
@@ -251,8 +269,8 @@ class _PassengerHomeState extends State<PassengerHome> {
             const SizedBox(height: 15),
             const Icon(Icons.local_taxi, size: 75, color: Color(0xFFDAA520)),
             const SizedBox(height: 10),
-            const Text(
-              'رحلتك تبدأ من هنا',
+            Text(
+              en ? 'Your journey starts here' : 'رحلتك تبدأ من هنا',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 25,
@@ -261,8 +279,8 @@ class _PassengerHomeState extends State<PassengerHome> {
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
-              'اعرف اللواج المتاحة واحجز مقعدك دون انتظار طويل',
+            Text(
+              en ? 'Find available louages and book your seat without a long wait' : 'اعرف اللواج المتاحة واحجز مقعدك دون انتظار طويل',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 15, color: Colors.black54),
             ),
@@ -275,8 +293,8 @@ class _PassengerHomeState extends State<PassengerHome> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text(
-                      'ابحث عن رحلتك',
+                    Text(
+                      en ? 'Find your trip' : 'ابحث عن رحلتك',
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
@@ -287,14 +305,14 @@ class _PassengerHomeState extends State<PassengerHome> {
                     if (stationsLoading)
                       const Center(child: CircularProgressIndicator())
                     else if (stations.isEmpty)
-                      const Text('لا توجد محطات متاحة حالياً'),
+                      Text(en ? 'No stations currently available' : 'لا توجد محطات متاحة حالياً'),
 
                     if (!stationsLoading && stations.isNotEmpty) ...[
                       DropdownButtonFormField<String>(
                         initialValue: originId,
                         isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'محطة الانطلاق',
+                        decoration: InputDecoration(
+                          labelText: en ? 'Origin' : 'محطة الانطلاق',
                           prefixIcon: Icon(Icons.trip_origin),
                           border: OutlineInputBorder(),
                         ),
@@ -316,8 +334,8 @@ class _PassengerHomeState extends State<PassengerHome> {
                       DropdownButtonFormField<String>(
                         initialValue: destinationId,
                         isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'محطة الوصول',
+                        decoration: InputDecoration(
+                          labelText: en ? 'Destination' : 'محطة الوصول',
                           prefixIcon: Icon(Icons.location_on),
                           border: OutlineInputBorder(),
                         ),
@@ -341,8 +359,8 @@ class _PassengerHomeState extends State<PassengerHome> {
                       child: ElevatedButton.icon(
                         onPressed: searchTrips,
                         icon: const Icon(Icons.search),
-                        label: const Text(
-                          'البحث عن اللواج',
+                        label: Text(
+                          en ? 'Search louages' : 'البحث عن اللواج',
                           style: TextStyle(fontSize: 17),
                         ),
                         style: ElevatedButton.styleFrom(
@@ -364,8 +382,8 @@ class _PassengerHomeState extends State<PassengerHome> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text(
-                      'حساب المسافر',
+                    Text(
+                      en ? 'Passenger account' : 'حساب المسافر',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -382,7 +400,7 @@ class _PassengerHomeState extends State<PassengerHome> {
                           ),
                         );
                       },
-                      child: const Text('الدخول أو إنشاء حساب'),
+                      child: Text(en ? 'Log in or create an account' : 'الدخول أو إنشاء حساب'),
                     ),
                   ],
                 ),
@@ -413,7 +431,7 @@ class PassengerBookingsScreen extends StatefulWidget {
       _PassengerBookingsScreenState();
 }
 
-class _PassengerBookingsScreenState extends State<PassengerBookingsScreen> {
+class _PassengerBookingsScreenState extends LocaleAwareState<PassengerBookingsScreen> {
   static const String _apiUrl =
       'https://golden-louage-api-v542.dkhilislimhedi.workers.dev';
 
@@ -445,7 +463,9 @@ class _PassengerBookingsScreenState extends State<PassengerBookingsScreen> {
   }) async {
     final token =
         await FirebaseAuth.instance.currentUser?.getIdToken();
-    if (token == null) throw Exception('يلزم تسجيل الدخول');
+    if (token == null) {
+      throw Exception(_isArabic ? 'يلزم تسجيل الدخول' : 'Please sign in first.');
+    }
 
     final uri = Uri.parse('$_apiUrl$path');
     final headers = {
@@ -467,7 +487,7 @@ class _PassengerBookingsScreenState extends State<PassengerBookingsScreen> {
     if (response.statusCode < 200 ||
         response.statusCode >= 300 ||
         data['success'] != true) {
-      throw Exception(data['error'] ?? 'تعذر تنفيذ الطلب');
+      throw Exception(data['error'] ?? (_isArabic ? 'تعذر تنفيذ الطلب' : 'The request could not be completed.'));
     }
     return data;
   }
@@ -699,6 +719,7 @@ class _PassengerBookingsScreenState extends State<PassengerBookingsScreen> {
             icon: const Icon(Icons.refresh),
             onPressed: _loadBookings,
           ),
+          languageSwitch(),
         ],
       ),
       body: _loading
@@ -855,7 +876,7 @@ class SearchResultsScreen extends StatefulWidget {
   State<SearchResultsScreen> createState() => _SearchResultsScreenState();
 }
 
-class _SearchResultsScreenState extends State<SearchResultsScreen> {
+class _SearchResultsScreenState extends LocaleAwareState<SearchResultsScreen> {
   static const String _apiUrl =
       'https://golden-louage-api-v542.dkhilislimhedi.workers.dev';
 
@@ -865,6 +886,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
   final Set<String> _bookingTrips = {};
 
   bool get _en => appLocale.value.languageCode == 'en';
+
 
   @override
   void initState() {
@@ -955,10 +977,14 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
     setState(() => _bookingTrips.add(tripId));
     try {
       final user = FirebaseAuth.instance.currentUser;
-      if (user == null) throw Exception('يرجى تسجيل الدخول');
+      if (user == null) {
+        throw Exception(_en ? 'Please sign in first.' : 'يرجى تسجيل الدخول');
+      }
 
       final token = await user.getIdToken(true);
-      if (token == null || token.isEmpty) throw Exception('تعذر الحصول على رمز الدخول');
+      if (token == null || token.isEmpty) {
+        throw Exception(_en ? 'Could not obtain the login token.' : 'تعذر الحصول على رمز الدخول');
+      }
 
       final response = await http.post(
         Uri.parse('$_apiUrl/bookings'),
@@ -972,7 +998,11 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
       final data = jsonDecode(response.body);
       if (response.statusCode < 200 || response.statusCode >= 300 ||
           data is! Map || data['success'] != true) {
-        throw Exception(data is Map ? data['error'] ?? 'تعذر إنشاء الحجز' : 'استجابة غير صالحة');
+        throw Exception(
+          data is Map
+              ? data['error'] ?? (_en ? 'Could not create the booking.' : 'تعذر إنشاء الحجز')
+              : (_en ? 'Invalid server response.' : 'استجابة غير صالحة'),
+        );
       }
 
       if (!mounted) return;
@@ -1140,6 +1170,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
           title: Text(_en ? 'Trip results' : 'نتائج البحث'),
           backgroundColor: const Color(0xFF173B32),
           foregroundColor: Colors.white,
+          actions: [languageSwitch()],
         ),
         body: RefreshIndicator(
           onRefresh: _loadTrips,
@@ -1222,7 +1253,7 @@ class AccountScreen extends StatefulWidget {
   State<AccountScreen> createState() => _AccountScreenState();
 }
 
-class _AccountScreenState extends State<AccountScreen> {
+class _AccountScreenState extends LocaleAwareState<AccountScreen> {
   static const String apiUrl =
       'https://golden-louage-api-v542.dkhilislimhedi.workers.dev';
 
@@ -1581,9 +1612,14 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 }
 
-class MainEntryScreen extends StatelessWidget {
+class MainEntryScreen extends StatefulWidget {
   const MainEntryScreen({super.key});
 
+  @override
+  State<MainEntryScreen> createState() => _MainEntryScreenState();
+}
+
+class _MainEntryScreenState extends LocaleAwareState<MainEntryScreen> {
   @override
   Widget build(BuildContext context) {
     final en = appLocale.value.languageCode == 'en';
@@ -1680,7 +1716,7 @@ class RoleLoginScreen extends StatefulWidget {
   State<RoleLoginScreen> createState() => _RoleLoginScreenState();
 }
 
-class _RoleLoginScreenState extends State<RoleLoginScreen> {
+class _RoleLoginScreenState extends LocaleAwareState<RoleLoginScreen> {
   static const String _apiUrl =
       'https://golden-louage-api-v542.dkhilislimhedi.workers.dev';
 
@@ -1942,7 +1978,7 @@ class DriverTripsScreen extends StatefulWidget {
   State<DriverTripsScreen> createState() => _DriverTripsScreenState();
 }
 
-class _DriverTripsScreenState extends State<DriverTripsScreen> {
+class _DriverTripsScreenState extends LocaleAwareState<DriverTripsScreen> {
   static const String _apiUrl =
       'https://golden-louage-api-v542.dkhilislimhedi.workers.dev';
 
@@ -2440,9 +2476,14 @@ class _DriverTripsScreenState extends State<DriverTripsScreen> {
   }
 }
 
-class AdminDashboardScreen extends StatelessWidget {
+class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
 
+  @override
+  State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
+}
+
+class _AdminDashboardScreenState extends LocaleAwareState<AdminDashboardScreen> {
   static const List<_AdminSectionItem> _sections = [
     _AdminSectionItem('السفريات', 'Trips', Icons.route),
     _AdminSectionItem(
@@ -2569,11 +2610,35 @@ class AdminSectionScreen extends StatefulWidget {
   State<AdminSectionScreen> createState() => _AdminSectionScreenState();
 }
 
-class _AdminSectionScreenState extends State<AdminSectionScreen> {
+class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
   static const String _apiUrl =
       'https://golden-louage-api-v542.dkhilislimhedi.workers.dev';
 
   bool get _en => appLocale.value.languageCode == 'en';
+  String get _localizedTitle {
+    const translations = {
+      'السفريات': 'Trips', 'Trips': 'السفريات',
+      'السائقون المعتمدون': 'Approved drivers', 'Approved drivers': 'السائقون المعتمدون',
+      'السائقون المنتظرون للموافقة': 'Pending drivers', 'Pending drivers': 'السائقون المنتظرون للموافقة',
+      'السائقون المرفوضون': 'Rejected drivers', 'Rejected drivers': 'السائقون المرفوضون',
+      'السائقون المعلّقون': 'Suspended drivers', 'السائقون المعلقون': 'Suspended drivers', 'Suspended drivers': 'السائقون المعلّقون',
+      'إدارة السيارات': 'Vehicles', 'Vehicles': 'إدارة السيارات',
+      'طلبات إيقاف السائقين': 'Driver stop requests', 'Driver stop requests': 'طلبات إيقاف السائقين',
+      'الرحلات الجارية': 'Ongoing trips', 'Ongoing trips': 'الرحلات الجارية',
+      'الرحلات المنجزة': 'Completed trips', 'Completed trips': 'الرحلات المنجزة',
+      'الرحلات الموقوفة': 'Stopped trips', 'Stopped trips': 'الرحلات الموقوفة',
+      'المسافرون': 'Passengers', 'Passengers': 'المسافرون',
+    };
+    final english = {
+      'Trips', 'Approved drivers', 'Pending drivers', 'Rejected drivers',
+      'Suspended drivers', 'Vehicles', 'Driver stop requests', 'Ongoing trips',
+      'Completed trips', 'Stopped trips', 'Passengers',
+    };
+    final mapped = translations[widget.title] ?? widget.title;
+    return _en ? (english.contains(widget.title) ? widget.title : mapped)
+               : (english.contains(widget.title) ? mapped : widget.title);
+  }
+
   bool get _pending =>
       widget.title == 'السائقون المنتظرون للموافقة' ||
       widget.title == 'Pending drivers';
@@ -2984,7 +3049,7 @@ class _AdminSectionScreenState extends State<AdminSectionScreen> {
         !_vehicleSection &&
         !_driverStopRequestsSection) {
       return Scaffold(
-        appBar: AppBar(title: Text(widget.title), actions: [languageSwitch()]),
+        appBar: AppBar(title: Text(_localizedTitle), actions: [languageSwitch()]),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -3002,7 +3067,7 @@ class _AdminSectionScreenState extends State<AdminSectionScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.title),
+        title: Text(_localizedTitle),
         actions: [
           IconButton(
             onPressed: _loading ? null : _load,
