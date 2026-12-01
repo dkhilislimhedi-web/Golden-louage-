@@ -52,8 +52,8 @@ Widget languageSwitch() {
         },
         child: Text(
           locale.languageCode == 'ar' ? 'English' : 'العربية',
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: IconTheme.of(context).color ?? Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.bold,
           ),
         ),
