@@ -18,9 +18,14 @@ final ValueNotifier<Locale> appLocale = ValueNotifier<Locale>(
 
 Future<void> changeAppLanguage(String languageCode) async {
   final code = languageCode == 'en' ? 'en' : 'ar';
-  final prefs = await SharedPreferences.getInstance();
-  await prefs.setString('app_language', code);
+  // Apply immediately so the UI never depends on storage completing.
   appLocale.value = Locale(code);
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('app_language', code);
+  } catch (_) {
+    // Keep the selected language for this session if storage is unavailable.
+  }
 }
 
 
@@ -203,8 +208,13 @@ class _PassengerHomeState extends LocaleAwareState<PassengerHome> {
           data['passenger']['role'] != 'passenger') {
         showMessage(
           data is Map
-              ? data['error']?.toString() ?? 'تعذر التحقق من حساب المسافر'
-              : 'استجابة غير صالحة من الخادم',
+              ? data['error']?.toString() ??
+                    (appLocale.value.languageCode == 'en'
+                        ? 'Passenger verification failed.'
+                        : 'تعذر التحقق من حساب المسافر')
+              : (appLocale.value.languageCode == 'en'
+                    ? 'Invalid server response.'
+                    : 'استجابة غير صالحة من الخادم'),
         );
         return;
       }
@@ -1507,6 +1517,8 @@ class _AccountScreenState extends LocaleAwareState<AccountScreen> {
                     const SizedBox(height: 15),
                     TextFormField(
                       controller: _phoneController,
+                      textDirection: TextDirection.ltr,
+                      textAlign: TextAlign.left,
                       keyboardType: TextInputType.phone,
                       decoration: InputDecoration(
                         labelText: en ? 'Phone Number' : 'رقم الهاتف',
@@ -1523,6 +1535,8 @@ class _AccountScreenState extends LocaleAwareState<AccountScreen> {
                   ],
                   TextFormField(
                     controller: _emailController,
+                    textDirection: TextDirection.ltr,
+                    textAlign: TextAlign.left,
                     keyboardType: TextInputType.emailAddress,
                     decoration: InputDecoration(
                       labelText: en ? 'Email Address' : 'البريد الإلكتروني',
@@ -1538,6 +1552,8 @@ class _AccountScreenState extends LocaleAwareState<AccountScreen> {
                   const SizedBox(height: 15),
                   TextFormField(
                     controller: _passwordController,
+                    textDirection: TextDirection.ltr,
+                    textAlign: TextAlign.left,
                     obscureText: true,
                     decoration: InputDecoration(
                       labelText: en ? 'Password' : 'كلمة المرور',
@@ -1915,6 +1931,8 @@ class _RoleLoginScreenState extends LocaleAwareState<RoleLoginScreen> {
                   const SizedBox(height: 24),
                   TextFormField(
                     controller: _email,
+                    textDirection: TextDirection.ltr,
+                    textAlign: TextAlign.left,
                     keyboardType: TextInputType.emailAddress,
                     decoration: InputDecoration(
                       labelText: _en ? 'Email' : 'البريد الإلكتروني',
@@ -1929,6 +1947,8 @@ class _RoleLoginScreenState extends LocaleAwareState<RoleLoginScreen> {
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _password,
+                    textDirection: TextDirection.ltr,
+                    textAlign: TextAlign.left,
                     obscureText: true,
                     decoration: InputDecoration(
                       labelText: _en ? 'Password' : 'كلمة المرور',
