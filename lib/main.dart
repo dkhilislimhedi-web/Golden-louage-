@@ -91,14 +91,6 @@ class GoldenLouageApp extends StatelessWidget {
           title: 'Golden Louage',
           locale: locale,
           supportedLocales: const [Locale('ar'), Locale('en')],
-          builder: (context, child) {
-            return Directionality(
-              textDirection: locale.languageCode == 'ar'
-                  ? TextDirection.rtl
-                  : TextDirection.ltr,
-              child: child ?? const SizedBox.shrink(),
-            );
-          },
           theme: ThemeData(
             useMaterial3: true,
             colorScheme: ColorScheme.fromSeed(
