@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'dart:convert';
 import 'dart:async';
+
 import 'package:geolocator/geolocator.dart';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -28,7 +29,6 @@ Future<void> changeAppLanguage(String languageCode) async {
     // Keep the selected language for this session if storage is unavailable.
   }
 }
-
 
 abstract class LocaleAwareState<T extends StatefulWidget> extends State<T> {
   @override
@@ -59,7 +59,9 @@ Widget languageSwitch() {
         child: Text(
           locale.languageCode == 'ar' ? 'English' : 'العربية',
           style: TextStyle(
-            color: IconTheme.of(context).color ?? Theme.of(context).colorScheme.onSurface,
+            color:
+                IconTheme.of(context).color ??
+                Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -137,7 +139,11 @@ class _PassengerHomeState extends LocaleAwareState<PassengerHome> {
     } catch (_) {
       if (!mounted) return;
       setState(() => stationsLoading = false);
-      showMessage(appLocale.value.languageCode == 'en' ? 'Could not load stations.' : 'تعذر تحميل قائمة المحطات.');
+      showMessage(
+        appLocale.value.languageCode == 'en'
+            ? 'Could not load stations.'
+            : 'تعذر تحميل قائمة المحطات.',
+      );
     }
   }
 
@@ -153,12 +159,20 @@ class _PassengerHomeState extends LocaleAwareState<PassengerHome> {
     final selectedDestination = findStation(destinationId);
 
     if (selectedOrigin == null || selectedDestination == null) {
-      showMessage(appLocale.value.languageCode == 'en' ? 'Please select origin and destination.' : 'يرجى اختيار محطة الانطلاق والوصول');
+      showMessage(
+        appLocale.value.languageCode == 'en'
+            ? 'Please select origin and destination.'
+            : 'يرجى اختيار محطة الانطلاق والوصول',
+      );
       return;
     }
 
     if (selectedOrigin.id == selectedDestination.id) {
-      showMessage(appLocale.value.languageCode == 'en' ? 'Origin and destination must be different.' : 'محطة الانطلاق والوصول لا يمكن أن تكونا متطابقتين');
+      showMessage(
+        appLocale.value.languageCode == 'en'
+            ? 'Origin and destination must be different.'
+            : 'محطة الانطلاق والوصول لا يمكن أن تكونا متطابقتين',
+      );
       return;
     }
 
@@ -178,7 +192,11 @@ class _PassengerHomeState extends LocaleAwareState<PassengerHome> {
     try {
       final user = auth.currentUser;
       if (user == null) {
-        showMessage(appLocale.value.languageCode == 'en' ? 'Please log in first.' : 'يرجى تسجيل الدخول أولاً');
+        showMessage(
+          appLocale.value.languageCode == 'en'
+              ? 'Please log in first.'
+              : 'يرجى تسجيل الدخول أولاً',
+        );
         return;
       }
 
@@ -226,7 +244,11 @@ class _PassengerHomeState extends LocaleAwareState<PassengerHome> {
       );
     } catch (e) {
       if (mounted) {
-        showMessage(appLocale.value.languageCode == 'en' ? 'Account verification failed: $e' : 'تعذر التحقق من الحساب: $e');
+        showMessage(
+          appLocale.value.languageCode == 'en'
+              ? 'Account verification failed: $e'
+              : 'تعذر التحقق من الحساب: $e',
+        );
       }
     }
   }
@@ -259,13 +281,13 @@ class _PassengerHomeState extends LocaleAwareState<PassengerHome> {
           ),
           centerTitle: true,
           actions: [
-        IconButton(
-          tooltip: en ? 'My bookings' : 'حجوزاتي',
-          icon: const Icon(Icons.confirmation_number_outlined),
-          onPressed: _openMyBookings,
-        ),
-        languageSwitch(),
-      ],
+            IconButton(
+              tooltip: en ? 'My bookings' : 'حجوزاتي',
+              icon: const Icon(Icons.confirmation_number_outlined),
+              onPressed: _openMyBookings,
+            ),
+            languageSwitch(),
+          ],
         ),
         body: ListView(
           padding: const EdgeInsets.all(18),
@@ -284,7 +306,9 @@ class _PassengerHomeState extends LocaleAwareState<PassengerHome> {
             ),
             const SizedBox(height: 8),
             Text(
-              en ? 'Find available louages and book your seat without a long wait' : 'اعرف اللواج المتاحة واحجز مقعدك دون انتظار طويل',
+              en
+                  ? 'Find available louages and book your seat without a long wait'
+                  : 'اعرف اللواج المتاحة واحجز مقعدك دون انتظار طويل',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 15, color: Colors.black54),
             ),
@@ -309,7 +333,11 @@ class _PassengerHomeState extends LocaleAwareState<PassengerHome> {
                     if (stationsLoading)
                       const Center(child: CircularProgressIndicator())
                     else if (stations.isEmpty)
-                      Text(en ? 'No stations currently available' : 'لا توجد محطات متاحة حالياً'),
+                      Text(
+                        en
+                            ? 'No stations currently available'
+                            : 'لا توجد محطات متاحة حالياً',
+                      ),
 
                     if (!stationsLoading && stations.isNotEmpty) ...[
                       DropdownButtonFormField<String>(
@@ -404,7 +432,11 @@ class _PassengerHomeState extends LocaleAwareState<PassengerHome> {
                           ),
                         );
                       },
-                      child: Text(en ? 'Log in or create an account' : 'الدخول أو إنشاء حساب'),
+                      child: Text(
+                        en
+                            ? 'Log in or create an account'
+                            : 'الدخول أو إنشاء حساب',
+                      ),
                     ),
                   ],
                 ),
@@ -426,7 +458,6 @@ class _PassengerHomeState extends LocaleAwareState<PassengerHome> {
   }
 }
 
-
 class PassengerBookingsScreen extends StatefulWidget {
   const PassengerBookingsScreen({super.key});
 
@@ -435,7 +466,8 @@ class PassengerBookingsScreen extends StatefulWidget {
       _PassengerBookingsScreenState();
 }
 
-class _PassengerBookingsScreenState extends LocaleAwareState<PassengerBookingsScreen> {
+class _PassengerBookingsScreenState
+    extends LocaleAwareState<PassengerBookingsScreen> {
   static const String _apiUrl =
       'https://golden-louage-api-v542.dkhilislimhedi.workers.dev';
 
@@ -465,10 +497,11 @@ class _PassengerBookingsScreenState extends LocaleAwareState<PassengerBookingsSc
     String path, {
     Map<String, dynamic>? body,
   }) async {
-    final token =
-        await FirebaseAuth.instance.currentUser?.getIdToken();
+    final token = await FirebaseAuth.instance.currentUser?.getIdToken();
     if (token == null) {
-      throw Exception(_isArabic ? 'يلزم تسجيل الدخول' : 'Please sign in first.');
+      throw Exception(
+        _isArabic ? 'يلزم تسجيل الدخول' : 'Please sign in first.',
+      );
     }
 
     final uri = Uri.parse('$_apiUrl$path');
@@ -485,13 +518,17 @@ class _PassengerBookingsScreenState extends LocaleAwareState<PassengerBookingsSc
             body: body == null ? null : jsonEncode(body),
           );
 
-    final data =
-        jsonDecode(response.body) as Map<String, dynamic>;
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
 
     if (response.statusCode < 200 ||
         response.statusCode >= 300 ||
         data['success'] != true) {
-      throw Exception(data['error'] ?? (_isArabic ? 'تعذر تنفيذ الطلب' : 'The request could not be completed.'));
+      throw Exception(
+        data['error'] ??
+            (_isArabic
+                ? 'تعذر تنفيذ الطلب'
+                : 'The request could not be completed.'),
+      );
     }
     return data;
   }
@@ -501,17 +538,11 @@ class _PassengerBookingsScreenState extends LocaleAwareState<PassengerBookingsSc
     super.initState();
     _loadBookings();
 
-    _holdTimer = Timer.periodic(
-      const Duration(seconds: 1),
-      (_) {
-        if (mounted &&
-            _bookings.any(
-              (b) => b is Map && b['status'] == 'held',
-            )) {
-          setState(() {});
-        }
-      },
-    );
+    _holdTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && _bookings.any((b) => b is Map && b['status'] == 'held')) {
+        setState(() {});
+      }
+    });
   }
 
   Future<void> _loadBookings() async {
@@ -559,9 +590,7 @@ class _PassengerBookingsScreenState extends LocaleAwareState<PassengerBookingsSc
         '/trips/${Uri.encodeComponent(tripId)}',
       );
       final trip = data['trip'];
-      final phone = trip is Map
-          ? (trip['driverPhone'] ?? '').toString()
-          : '';
+      final phone = trip is Map ? (trip['driverPhone'] ?? '').toString() : '';
 
       if (mounted && phone.isNotEmpty) {
         setState(() => _driverPhones[tripId] = phone);
@@ -571,19 +600,14 @@ class _PassengerBookingsScreenState extends LocaleAwareState<PassengerBookingsSc
     }
   }
 
-  Future<void> _confirmBooking(
-    Map<String, dynamic> booking,
-  ) async {
+  Future<void> _confirmBooking(Map<String, dynamic> booking) async {
     final id = _bookingId(booking);
     if (id.isEmpty || _confirmingBookings.contains(id)) return;
 
     setState(() => _confirmingBookings.add(id));
 
     try {
-      await _request(
-        'POST',
-        '/bookings/${Uri.encodeComponent(id)}/confirm',
-      );
+      await _request('POST', '/bookings/${Uri.encodeComponent(id)}/confirm');
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -598,9 +622,8 @@ class _PassengerBookingsScreenState extends LocaleAwareState<PassengerBookingsSc
       await _loadBookings();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
       await _loadBookings();
     } finally {
       if (mounted) {
@@ -719,149 +742,130 @@ class _PassengerBookingsScreenState extends LocaleAwareState<PassengerBookingsSc
       appBar: AppBar(
         title: Text(isArabic ? 'حجوزاتي' : 'My bookings'),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _loadBookings,
-          ),
+          IconButton(icon: const Icon(Icons.refresh), onPressed: _loadBookings),
           languageSwitch(),
         ],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _message.isNotEmpty
-              ? Center(child: Text(_message))
-              : _bookings.isEmpty
-                  ? Center(
-                      child: Text(
-                        isArabic ? 'لا توجد حجوزات' : 'No bookings',
-                      ),
-                    )
-                  : ListView.builder(
-                      padding: const EdgeInsets.all(12),
-                      itemCount: _bookings.length,
-                      itemBuilder: (context, index) {
-                        final booking =
-                            Map<String, dynamic>.from(
-                          _bookings[index] as Map,
-                        );
+          ? Center(child: Text(_message))
+          : _bookings.isEmpty
+          ? Center(child: Text(isArabic ? 'لا توجد حجوزات' : 'No bookings'))
+          : ListView.builder(
+              padding: const EdgeInsets.all(12),
+              itemCount: _bookings.length,
+              itemBuilder: (context, index) {
+                final booking = Map<String, dynamic>.from(
+                  _bookings[index] as Map,
+                );
 
-                        final status =
-                            booking['status']?.toString() ?? '';
-                        final tripId =
-                            booking['tripId']?.toString() ?? '';
-                        final id = _bookingId(booking);
-                        final expiresAt = DateTime.tryParse(
-                          booking['holdExpiresAt']?.toString() ?? '',
-                        );
-                        final remaining = expiresAt == null
-                            ? Duration.zero
-                            : expiresAt.difference(DateTime.now());
-                        final canConfirm = status == 'held' &&
-                            expiresAt != null &&
-                            remaining > Duration.zero &&
-                            id.isNotEmpty;
-                        final confirming =
-                            _confirmingBookings.contains(id);
-                        final phone = _driverPhones[tripId] ?? '';
+                final status = booking['status']?.toString() ?? '';
+                final tripId = booking['tripId']?.toString() ?? '';
+                final id = _bookingId(booking);
+                final expiresAt = DateTime.tryParse(
+                  booking['holdExpiresAt']?.toString() ?? '',
+                );
+                final remaining = expiresAt == null
+                    ? Duration.zero
+                    : expiresAt.difference(DateTime.now());
+                final canConfirm =
+                    status == 'held' &&
+                    expiresAt != null &&
+                    remaining > Duration.zero &&
+                    id.isNotEmpty;
+                final confirming = _confirmingBookings.contains(id);
+                final phone = _driverPhones[tripId] ?? '';
 
-                        return Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Column(
-                              crossAxisAlignment:
-                                  CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '${booking['origin'] ?? ''} ← '
-                                  '${booking['destination'] ?? ''}',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  isArabic
-                                      ? 'حالة الحجز: ${_statusText(status)}'
-                                      : 'Booking status: ${_statusText(status)}',
-                                ),
-                                Text(
-                                  isArabic
-                                      ? 'رقم السيارة: ${booking['vehicleRegistration'] ?? 'غير متوفر'}'
-                                      : 'Vehicle: ${booking['vehicleRegistration'] ?? 'Unavailable'}',
-                                ),
-                                if (phone.isNotEmpty)
-                                  SelectableText(
-                                    isArabic
-                                        ? 'هاتف السائق: $phone'
-                                        : 'Driver phone: $phone',
-                                  ),
-                                if (status == 'held') ...[
-                                  const SizedBox(height: 8),
-                                  if (expiresAt == null)
-                                    Text(
-                                      isArabic
-                                          ? 'تعذر تحديد وقت انتهاء المهلة. حدّث القائمة.'
-                                          : 'Expiry time unavailable. Refresh the list.',
-                                    )
-                                  else if (remaining > Duration.zero) ...[
-                                    Text(
-                                      isArabic
-                                          ? 'الوقت المتبقي للتأكيد: ${_countdown(remaining)}'
-                                          : 'Time left to confirm: ${_countdown(remaining)}',
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
+                return Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${booking['origin'] ?? ''} ← '
+                          '${booking['destination'] ?? ''}',
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          isArabic
+                              ? 'حالة الحجز: ${_statusText(status)}'
+                              : 'Booking status: ${_statusText(status)}',
+                        ),
+                        Text(
+                          isArabic
+                              ? 'رقم السيارة: ${booking['vehicleRegistration'] ?? 'غير متوفر'}'
+                              : 'Vehicle: ${booking['vehicleRegistration'] ?? 'Unavailable'}',
+                        ),
+                        if (phone.isNotEmpty)
+                          SelectableText(
+                            isArabic
+                                ? 'هاتف السائق: $phone'
+                                : 'Driver phone: $phone',
+                          ),
+                        if (status == 'held') ...[
+                          const SizedBox(height: 8),
+                          if (expiresAt == null)
+                            Text(
+                              isArabic
+                                  ? 'تعذر تحديد وقت انتهاء المهلة. حدّث القائمة.'
+                                  : 'Expiry time unavailable. Refresh the list.',
+                            )
+                          else if (remaining > Duration.zero) ...[
+                            Text(
+                              isArabic
+                                  ? 'الوقت المتبقي للتأكيد: ${_countdown(remaining)}'
+                                  : 'Time left to confirm: ${_countdown(remaining)}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton(
+                                onPressed: confirming || !canConfirm
+                                    ? null
+                                    : () => _confirmBooking(booking),
+                                child: confirming
+                                    ? const SizedBox(
+                                        width: 20,
+                                        height: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : Text(
+                                        isArabic
+                                            ? 'تأكيد الحجز'
+                                            : 'Confirm booking',
                                       ),
-                                    ),
-                                    const SizedBox(height: 6),
-                                    SizedBox(
-                                      width: double.infinity,
-                                      child: ElevatedButton(
-                                        onPressed: confirming || !canConfirm
-                                            ? null
-                                            : () => _confirmBooking(booking),
-                                        child: confirming
-                                            ? const SizedBox(
-                                                width: 20,
-                                                height: 20,
-                                                child:
-                                                    CircularProgressIndicator(
-                                                  strokeWidth: 2,
-                                                ),
-                                              )
-                                            : Text(
-                                                isArabic
-                                                    ? 'تأكيد الحجز'
-                                                    : 'Confirm booking',
-                                              ),
-                                      ),
-                                    ),
-                                  ] else
-                                    Text(
-                                      isArabic
-                                          ? 'انتهت مهلة التأكيد. حدّث القائمة.'
-                                          : 'Confirmation time expired. Refresh the list.',
-                                    ),
-                                ],
-                                if (status == 'confirmed' &&
-                                    tripId.isNotEmpty)
-                                  TextButton.icon(
-                                    onPressed: () => _track(tripId),
-                                    icon: const Icon(Icons.location_on),
-                                    label: Text(
-                                      isArabic
-                                          ? 'متابعة موقع السائق'
-                                          : 'Track driver',
-                                    ),
-                                  ),
-                                if (_trackingTripId == tripId &&
-                                    _locationText.isNotEmpty)
-                                  Text(_locationText),
-                              ],
+                              ),
+                            ),
+                          ] else
+                            Text(
+                              isArabic ? 'انتهت مهلة التأكيد. حدّث القائمة.' : 'Confirmation time expired. Refresh the list.',
+                            ),
+                        ],
+                        if (status == 'confirmed' && tripId.isNotEmpty)
+                          TextButton.icon(
+                            onPressed: () => _track(tripId),
+                            icon: const Icon(Icons.location_on),
+                            label: Text(
+                              isArabic ? 'متابعة موقع السائق' : 'Track driver',
                             ),
                           ),
-                        );
-                      },
+                        if (_trackingTripId == tripId &&
+                            _locationText.isNotEmpty)
+                          Text(_locationText),
+                      ],
                     ),
+                  ),
+                );
+              },
+            ),
     );
   }
 }
@@ -890,7 +894,6 @@ class _SearchResultsScreenState extends LocaleAwareState<SearchResultsScreen> {
   final Set<String> _bookingTrips = {};
 
   bool get _en => appLocale.value.languageCode == 'en';
-
 
   @override
   void initState() {
@@ -973,9 +976,10 @@ class _SearchResultsScreenState extends LocaleAwareState<SearchResultsScreen> {
     }
   }
 
-
   Future<void> _bookSeat(Map<String, dynamic> trip, int seatNumber) async {
-    final tripId = (trip['id'] ?? trip['tripId'] ?? trip['documentId'] ?? '').toString().trim();
+    final tripId = (trip['id'] ?? trip['tripId'] ?? trip['documentId'] ?? '')
+        .toString()
+        .trim();
     if (tripId.isEmpty || _bookingTrips.contains(tripId)) return;
 
     setState(() => _bookingTrips.add(tripId));
@@ -987,33 +991,46 @@ class _SearchResultsScreenState extends LocaleAwareState<SearchResultsScreen> {
 
       final token = await user.getIdToken(true);
       if (token == null || token.isEmpty) {
-        throw Exception(_en ? 'Could not obtain the login token.' : 'تعذر الحصول على رمز الدخول');
+        throw Exception(
+          _en
+              ? 'Could not obtain the login token.'
+              : 'تعذر الحصول على رمز الدخول',
+        );
       }
 
-      final response = await http.post(
-        Uri.parse('$_apiUrl/bookings'),
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode({'tripId': tripId, 'seatNumber': seatNumber}),
-      ).timeout(const Duration(seconds: 30));
+      final response = await http
+          .post(
+            Uri.parse('$_apiUrl/bookings'),
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode({'tripId': tripId, 'seatNumber': seatNumber}),
+          )
+          .timeout(const Duration(seconds: 30));
 
       final data = jsonDecode(response.body);
-      if (response.statusCode < 200 || response.statusCode >= 300 ||
-          data is! Map || data['success'] != true) {
+      if (response.statusCode < 200 ||
+          response.statusCode >= 300 ||
+          data is! Map ||
+          data['success'] != true) {
         throw Exception(
           data is Map
-              ? data['error'] ?? (_en ? 'Could not create the booking.' : 'تعذر إنشاء الحجز')
+              ? data['error'] ??
+                    (_en ? 'Could not create the booking.' : 'تعذر إنشاء الحجز')
               : (_en ? 'Invalid server response.' : 'استجابة غير صالحة'),
         );
       }
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_en
-          ? 'Booking request sent. Waiting for driver approval.'
-          : 'تم إرسال طلب الحجز. انتظر موافقة السائق.')),
+        SnackBar(
+          content: Text(
+            _en
+                ? 'Booking request sent. Waiting for driver approval.'
+                : 'تم إرسال طلب الحجز. انتظر موافقة السائق.',
+          ),
+        ),
       );
       await _loadTrips();
     } catch (e) {
@@ -1064,8 +1081,9 @@ class _SearchResultsScreenState extends LocaleAwareState<SearchResultsScreen> {
     final vehicleType = _field(trip, 'vehicleType');
     final driverName = _field(trip, 'driverName');
     final departure = _field(trip, 'departureAt');
-    final tripId = (trip['id'] ?? trip['tripId'] ?? trip['documentId'] ?? '').toString().trim();
-
+    final tripId = (trip['id'] ?? trip['tripId'] ?? trip['documentId'] ?? '')
+        .toString()
+        .trim();
 
     return Card(
       margin: const EdgeInsets.only(bottom: 14),
@@ -1984,7 +2002,6 @@ class _RoleLoginScreenState extends LocaleAwareState<RoleLoginScreen> {
   }
 }
 
-
 class DriverTripsScreen extends StatefulWidget {
   const DriverTripsScreen({super.key});
 
@@ -2027,12 +2044,16 @@ class _DriverTripsScreenState extends LocaleAwareState<DriverTripsScreen> {
   }) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
-      throw Exception(_en ? 'Please sign in again.' : 'يرجى تسجيل الدخول مجدداً.');
+      throw Exception(
+        _en ? 'Please sign in again.' : 'يرجى تسجيل الدخول مجدداً.',
+      );
     }
 
     final token = await user.getIdToken(true);
     if (token == null || token.isEmpty) {
-      throw Exception(_en ? 'Login token unavailable.' : 'تعذر الحصول على رمز الدخول.');
+      throw Exception(
+        _en ? 'Login token unavailable.' : 'تعذر الحصول على رمز الدخول.',
+      );
     }
 
     final uri = Uri.parse('$_apiUrl$path');
@@ -2042,18 +2063,24 @@ class _DriverTripsScreenState extends LocaleAwareState<DriverTripsScreen> {
     };
 
     final response = method == 'GET'
-        ? await http.get(uri, headers: headers).timeout(const Duration(seconds: 25))
-        : await http.post(
-            uri,
-            headers: headers,
-            body: jsonEncode(body ?? <String, dynamic>{}),
-          ).timeout(const Duration(seconds: 25));
+        ? await http
+              .get(uri, headers: headers)
+              .timeout(const Duration(seconds: 25))
+        : await http
+              .post(
+                uri,
+                headers: headers,
+                body: jsonEncode(body ?? <String, dynamic>{}),
+              )
+              .timeout(const Duration(seconds: 25));
 
     dynamic data;
     try {
       data = jsonDecode(response.body);
     } catch (_) {
-      throw Exception(_en ? 'Invalid server response.' : 'استجابة الخادم غير صالحة.');
+      throw Exception(
+        _en ? 'Invalid server response.' : 'استجابة الخادم غير صالحة.',
+      );
     }
 
     if (data is! Map ||
@@ -2062,7 +2089,8 @@ class _DriverTripsScreenState extends LocaleAwareState<DriverTripsScreen> {
         response.statusCode >= 300) {
       throw Exception(
         data is Map
-            ? data['error']?.toString() ?? (_en ? 'Request failed.' : 'فشل الطلب.')
+            ? data['error']?.toString() ??
+                  (_en ? 'Request failed.' : 'فشل الطلب.')
             : (_en ? 'Request failed.' : 'فشل الطلب.'),
       );
     }
@@ -2070,13 +2098,16 @@ class _DriverTripsScreenState extends LocaleAwareState<DriverTripsScreen> {
   }
 
   String _tripId(Map<String, dynamic> trip) {
-    return (trip['id'] ?? trip['tripId'] ?? trip['documentId'] ?? '').toString();
+    return (trip['id'] ?? trip['tripId'] ?? trip['documentId'] ?? '')
+        .toString();
   }
 
-
   String _bookingId(Map<String, dynamic> booking) {
-    return (booking['id'] ?? booking['bookingId'] ??
-        booking['documentId'] ?? '').toString();
+    return (booking['id'] ??
+            booking['bookingId'] ??
+            booking['documentId'] ??
+            '')
+        .toString();
   }
 
   Future<void> _loadDriverBookings() async {
@@ -2084,8 +2115,10 @@ class _DriverTripsScreenState extends LocaleAwareState<DriverTripsScreen> {
       final data = await _request('GET', '/bookings/driver');
       final raw = data['bookings'];
       final bookings = raw is List
-          ? raw.whereType<Map>()
-              .map((e) => Map<String, dynamic>.from(e)).toList()
+          ? raw
+                .whereType<Map>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList()
           : <Map<String, dynamic>>[];
 
       if (mounted) {
@@ -2101,7 +2134,9 @@ class _DriverTripsScreenState extends LocaleAwareState<DriverTripsScreen> {
   }
 
   Future<void> _respondToBooking(
-      Map<String, dynamic> booking, String action) async {
+    Map<String, dynamic> booking,
+    String action,
+  ) async {
     final id = _bookingId(booking);
     if (id.isEmpty || _bookingActions.contains(id)) return;
 
@@ -2147,7 +2182,10 @@ class _DriverTripsScreenState extends LocaleAwareState<DriverTripsScreen> {
 
       final raw = data['trips'];
       final trips = raw is List
-          ? raw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
+          ? raw
+                .whereType<Map>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList()
           : <Map<String, dynamic>>[];
 
       if (!mounted) return;
@@ -2185,9 +2223,11 @@ class _DriverTripsScreenState extends LocaleAwareState<DriverTripsScreen> {
 
     if (permission == LocationPermission.denied ||
         permission == LocationPermission.deniedForever) {
-      throw Exception(_en
-          ? 'Location permission is required.'
-          : 'يلزم السماح للتطبيق بالوصول إلى الموقع.');
+      throw Exception(
+        _en
+            ? 'Location permission is required.'
+            : 'يلزم السماح للتطبيق بالوصول إلى الموقع.',
+      );
     }
     return true;
   }
@@ -2204,23 +2244,19 @@ class _DriverTripsScreenState extends LocaleAwareState<DriverTripsScreen> {
       await _request(
         'POST',
         '/trips/${Uri.encodeComponent(tripId)}/location',
-        body: {
-          'latitude': position.latitude,
-          'longitude': position.longitude,
-        },
+        body: {'latitude': position.latitude, 'longitude': position.longitude},
       );
 
       if (mounted) {
         setState(() {
-          _message = _en
-              ? 'Live location updated.'
-              : 'تم تحديث الموقع بنجاح.';
+          _message = _en ? 'Live location updated.' : 'تم تحديث الموقع بنجاح.';
         });
       }
     } catch (e) {
       if (mounted) {
         setState(() {
-          _message = (_en ? 'GPS unavailable: ' : 'الموقع غير متاح: ') +
+          _message =
+              (_en ? 'GPS unavailable: ' : 'الموقع غير متاح: ') +
               e.toString().replaceFirst('Exception: ', '');
         });
       }
@@ -2319,10 +2355,7 @@ class _DriverTripsScreenState extends LocaleAwareState<DriverTripsScreen> {
       appBar: AppBar(
         title: Text(en ? 'My trips' : 'رحلاتي'),
         actions: [
-          IconButton(
-            onPressed: _loadTrips,
-            icon: const Icon(Icons.refresh),
-          ),
+          IconButton(onPressed: _loadTrips, icon: const Icon(Icons.refresh)),
           languageSwitch(),
         ],
       ),
@@ -2357,65 +2390,73 @@ class _DriverTripsScreenState extends LocaleAwareState<DriverTripsScreen> {
                     ..._driverBookings
                         .where((b) => b['status'] == 'pending')
                         .map((booking) {
-                      final bookingId = _bookingId(booking);
-                      final passenger = (booking['passengerName'] ??
-                          booking['passengerDisplayName'] ??
-                          booking['name'] ?? '').toString();
-                      final seat = booking['seatNumber']?.toString() ?? '';
-                      final origin = booking['origin']?.toString() ?? '';
-                      final destination =
-                          booking['destination']?.toString() ?? '';
-                      final busy = _bookingActions.contains(bookingId);
+                          final bookingId = _bookingId(booking);
+                          final passenger =
+                              (booking['passengerName'] ??
+                                      booking['passengerDisplayName'] ??
+                                      booking['name'] ??
+                                      '')
+                                  .toString();
+                          final seat = booking['seatNumber']?.toString() ?? '';
+                          final origin = booking['origin']?.toString() ?? '';
+                          final destination =
+                              booking['destination']?.toString() ?? '';
+                          final busy = _bookingActions.contains(bookingId);
 
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: 10),
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                passenger.isEmpty
-                                    ? (en ? 'Passenger' : 'المسافر')
-                                    : passenger,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 16,
-                                ),
-                              ),
-                              if (seat.isNotEmpty)
-                                Text('${en ? 'Seat' : 'المقعد'}: $seat'),
-                              if (origin.isNotEmpty || destination.isNotEmpty)
-                                Text('$origin ← $destination'),
-                              const SizedBox(height: 10),
-                              Row(
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 10),
+                            child: Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Expanded(
-                                    child: FilledButton(
-                                      onPressed: busy || bookingId.isEmpty
-                                          ? null
-                                          : () => _respondToBooking(
-                                              booking, 'accept'),
-                                      child: Text(en ? 'Accept' : 'قبول'),
+                                  Text(
+                                    passenger.isEmpty
+                                        ? (en ? 'Passenger' : 'المسافر')
+                                        : passenger,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
                                     ),
                                   ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: OutlinedButton(
-                                      onPressed: busy || bookingId.isEmpty
-                                          ? null
-                                          : () => _respondToBooking(
-                                              booking, 'reject'),
-                                      child: Text(en ? 'Reject' : 'رفض'),
-                                    ),
+                                  if (seat.isNotEmpty)
+                                    Text('${en ? 'Seat' : 'المقعد'}: $seat'),
+                                  if (origin.isNotEmpty ||
+                                      destination.isNotEmpty)
+                                    Text('$origin ← $destination'),
+                                  const SizedBox(height: 10),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: FilledButton(
+                                          onPressed: busy || bookingId.isEmpty
+                                              ? null
+                                              : () => _respondToBooking(
+                                                  booking,
+                                                  'accept',
+                                                ),
+                                          child: Text(en ? 'Accept' : 'قبول'),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: OutlinedButton(
+                                          onPressed: busy || bookingId.isEmpty
+                                              ? null
+                                              : () => _respondToBooking(
+                                                  booking,
+                                                  'reject',
+                                                ),
+                                          child: Text(en ? 'Reject' : 'رفض'),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }),
+                            ),
+                          );
+                        }),
                   ],
                   if (_trips.isEmpty)
                     Padding(
@@ -2450,11 +2491,17 @@ class _DriverTripsScreenState extends LocaleAwareState<DriverTripsScreen> {
                               ),
                             ),
                             const SizedBox(height: 8),
-                            Text('${en ? 'Status' : 'الحالة'}: ${_statusLabel(status)}'),
+                            Text(
+                              '${en ? 'Status' : 'الحالة'}: ${_statusLabel(status)}',
+                            ),
                             if (registration.isNotEmpty)
-                              Text('${en ? 'Vehicle' : 'السيارة'}: $registration'),
+                              Text(
+                                '${en ? 'Vehicle' : 'السيارة'}: $registration',
+                              ),
                             if (trip['departureAt'] != null)
-                              Text('${en ? 'Departure' : 'موعد الانطلاق'}: ${trip['departureAt']}'),
+                              Text(
+                                '${en ? 'Departure' : 'موعد الانطلاق'}: ${trip['departureAt']}',
+                              ),
                             const SizedBox(height: 12),
                             if (status == 'open' || status == 'scheduled')
                               SizedBox(
@@ -2475,7 +2522,9 @@ class _DriverTripsScreenState extends LocaleAwareState<DriverTripsScreen> {
                                       ? null
                                       : () => _completeTrip(id),
                                   icon: const Icon(Icons.flag),
-                                  label: Text(en ? 'Complete trip' : 'إكمال الرحلة'),
+                                  label: Text(
+                                    en ? 'Complete trip' : 'إكمال الرحلة',
+                                  ),
                                 ),
                               ),
                           ],
@@ -2497,7 +2546,8 @@ class AdminDashboardScreen extends StatefulWidget {
   State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
 }
 
-class _AdminDashboardScreenState extends LocaleAwareState<AdminDashboardScreen> {
+class _AdminDashboardScreenState
+    extends LocaleAwareState<AdminDashboardScreen> {
   static const List<_AdminSectionItem> _sections = [
     _AdminSectionItem('السفريات', 'Trips', Icons.route),
     _AdminSectionItem(
@@ -2631,26 +2681,47 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
   bool get _en => appLocale.value.languageCode == 'en';
   String get _localizedTitle {
     const translations = {
-      'السفريات': 'Trips', 'Trips': 'السفريات',
-      'السائقون المعتمدون': 'Approved drivers', 'Approved drivers': 'السائقون المعتمدون',
-      'السائقون المنتظرون للموافقة': 'Pending drivers', 'Pending drivers': 'السائقون المنتظرون للموافقة',
-      'السائقون المرفوضون': 'Rejected drivers', 'Rejected drivers': 'السائقون المرفوضون',
-      'السائقون المعلّقون': 'Suspended drivers', 'السائقون المعلقون': 'Suspended drivers', 'Suspended drivers': 'السائقون المعلّقون',
-      'إدارة السيارات': 'Vehicles', 'Vehicles': 'إدارة السيارات',
-      'طلبات إيقاف السائقين': 'Driver stop requests', 'Driver stop requests': 'طلبات إيقاف السائقين',
-      'الرحلات الجارية': 'Ongoing trips', 'Ongoing trips': 'الرحلات الجارية',
-      'الرحلات المنجزة': 'Completed trips', 'Completed trips': 'الرحلات المنجزة',
-      'الرحلات الموقوفة': 'Stopped trips', 'Stopped trips': 'الرحلات الموقوفة',
-      'المسافرون': 'Passengers', 'Passengers': 'المسافرون',
+      'السفريات': 'Trips',
+      'Trips': 'السفريات',
+      'السائقون المعتمدون': 'Approved drivers',
+      'Approved drivers': 'السائقون المعتمدون',
+      'السائقون المنتظرون للموافقة': 'Pending drivers',
+      'Pending drivers': 'السائقون المنتظرون للموافقة',
+      'السائقون المرفوضون': 'Rejected drivers',
+      'Rejected drivers': 'السائقون المرفوضون',
+      'السائقون المعلّقون': 'Suspended drivers',
+      'السائقون المعلقون': 'Suspended drivers',
+      'Suspended drivers': 'السائقون المعلّقون',
+      'إدارة السيارات': 'Vehicles',
+      'Vehicles': 'إدارة السيارات',
+      'طلبات إيقاف السائقين': 'Driver stop requests',
+      'Driver stop requests': 'طلبات إيقاف السائقين',
+      'الرحلات الجارية': 'Ongoing trips',
+      'Ongoing trips': 'الرحلات الجارية',
+      'الرحلات المنجزة': 'Completed trips',
+      'Completed trips': 'الرحلات المنجزة',
+      'الرحلات الموقوفة': 'Stopped trips',
+      'Stopped trips': 'الرحلات الموقوفة',
+      'المسافرون': 'Passengers',
+      'Passengers': 'المسافرون',
     };
     final english = {
-      'Trips', 'Approved drivers', 'Pending drivers', 'Rejected drivers',
-      'Suspended drivers', 'Vehicles', 'Driver stop requests', 'Ongoing trips',
-      'Completed trips', 'Stopped trips', 'Passengers',
+      'Trips',
+      'Approved drivers',
+      'Pending drivers',
+      'Rejected drivers',
+      'Suspended drivers',
+      'Vehicles',
+      'Driver stop requests',
+      'Ongoing trips',
+      'Completed trips',
+      'Stopped trips',
+      'Passengers',
     };
     final mapped = translations[widget.title] ?? widget.title;
-    return _en ? (english.contains(widget.title) ? widget.title : mapped)
-               : (english.contains(widget.title) ? mapped : widget.title);
+    return _en
+        ? (english.contains(widget.title) ? widget.title : mapped)
+        : (english.contains(widget.title) ? mapped : widget.title);
   }
 
   bool get _pending =>
@@ -2706,6 +2777,9 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
       widget.title == 'طلبات إيقاف السائقين' ||
       widget.title == 'Driver stop requests';
 
+  bool get _passengerSection =>
+      widget.title == 'المسافرون' || widget.title == 'Passengers';
+
   bool _loading = true;
   String? _error;
   List<dynamic> _applications = [];
@@ -2717,7 +2791,8 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
         _driverList ||
         _tripSection ||
         _vehicleSection ||
-        _driverStopRequestsSection) {
+        _driverStopRequestsSection ||
+        _passengerSection) {
       _load();
     } else {
       _loading = false;
@@ -2786,25 +2861,27 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
     });
     try {
       final isDriverList = _driverList;
-      final data = await _request(
-        'GET',
-        _tripSection
-            ? '/admin/trips'
-            : (_driverStopRequestsSection
-                  ? '/admin/driver-stop-requests'
-                  : (_vehicleSection
-                        ? '/admin/vehicles'
-                        : (isDriverList
-                              ? '/drivers'
-                              : '/drivers/applications'))),
-      );
-      final key = _tripSection
-          ? 'trips'
-          : (_driverStopRequestsSection
-                ? 'requests'
-                : (_vehicleSection
-                      ? 'vehicles'
-                      : (isDriverList ? 'drivers' : 'applications')));
+      final path = _passengerSection
+          ? '/admin/passengers'
+          : (_tripSection
+                ? '/admin/trips'
+                : (_driverStopRequestsSection
+                      ? '/admin/driver-stop-requests'
+                      : (_vehicleSection
+                            ? '/admin/vehicles'
+                            : (isDriverList
+                                  ? '/drivers'
+                                  : '/drivers/applications'))));
+      final data = await _request('GET', path);
+      final key = _passengerSection
+          ? 'passengers'
+          : (_tripSection
+                ? 'trips'
+                : (_driverStopRequestsSection
+                      ? 'requests'
+                      : (_vehicleSection
+                            ? 'vehicles'
+                            : (isDriverList ? 'drivers' : 'applications'))));
       if (data[key] is! List) {
         throw Exception(
           _en ? 'Invalid server list.' : 'قائمة الخادم غير صالحة.',
@@ -2817,7 +2894,8 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
           return _tripStatus == null ||
               raw['status']?.toString().toLowerCase() == _tripStatus;
         }
-        if (_vehicleSection || _driverStopRequestsSection) return true;
+        if (_vehicleSection || _driverStopRequestsSection || _passengerSection)
+          return true;
         if (!isDriverList) return true;
         return raw['status']?.toString().toLowerCase() == _driverStatus;
       }).toList();
@@ -2855,6 +2933,9 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
     ]) {
       final value = item[key]?.toString().trim() ?? '';
       if (value.isNotEmpty) return value;
+    }
+    if (_passengerSection) {
+      return _en ? 'Passenger' : 'مسافر';
     }
     return _en ? 'Driver application' : 'طلب سائق';
   }
@@ -3061,9 +3142,13 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
         !_driverList &&
         !_tripSection &&
         !_vehicleSection &&
-        !_driverStopRequestsSection) {
+        !_driverStopRequestsSection &&
+        !_passengerSection) {
       return Scaffold(
-        appBar: AppBar(title: Text(_localizedTitle), actions: [languageSwitch()]),
+        appBar: AppBar(
+          title: Text(_localizedTitle),
+          actions: [languageSwitch()],
+        ),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -3123,6 +3208,10 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
                     ? (_en
                           ? 'No pending stop requests.'
                           : 'لا توجد طلبات إيقاف معلقة.')
+                    : _passengerSection
+                    ? (_en
+                          ? 'No passengers registered yet.'
+                          : 'لا يوجد مسافرون مسجلون حالياً.')
                     : _en
                     ? (_pending
                           ? 'No pending driver applications.'
@@ -3263,6 +3352,45 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
                                 ),
                               ),
                             ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }
+
+                  if (_passengerSection) {
+                    final email = (item['email'] ?? '').toString().trim();
+                    final phone = (item['phone'] ?? '').toString().trim();
+                    final status = (item['status'] ?? '').toString().trim();
+                    final createdAt = (item['createdAt'] ?? '')
+                        .toString()
+                        .trim();
+
+                    return Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _name(item),
+                              style: const TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            if (phone.isNotEmpty)
+                              Text('${_en ? 'Phone' : 'الهاتف'}: $phone'),
+                            if (email.isNotEmpty)
+                              Text(
+                                '${_en ? 'Email' : 'البريد الإلكتروني'}: $email',
+                              ),
+                            if (status.isNotEmpty)
+                              Text('${_en ? 'Status' : 'الحالة'}: $status'),
+                            if (createdAt.isNotEmpty)
+                              Text(
+                                '${_en ? 'Registration date' : 'تاريخ التسجيل'}: $createdAt',
+                              ),
                           ],
                         ),
                       ),

@@ -857,9 +857,14 @@ async function requireApprovedDriver(env, user) {
 async function requireAdmin(env, user) {
   requireUser(user);
 
-  const profile = await getUserProfile(env, user.uid);
+  let profile = await getDoc(env, `admins/${user.uid}`);
+
+  if (!profile) {
+    profile = await getUserProfile(env, user.uid);
+  }
 
   if (
+    !profile ||
     profile.role !== "admin" ||
     profile.status === "suspended"
   ) {
@@ -4161,6 +4166,34 @@ async function suspendDriver(env, user, driverId, body = {}) {
   };
 }
 
+async function listAdminPassengers(env, user) {
+  await requireAdmin(env, user);
+
+  const passengers = await query(
+    env,
+    "users",
+    [
+      {
+        field: "role",
+        op: "EQUAL",
+        value: "passenger"
+      }
+    ],
+    MAX_QUERY_RESULTS
+  );
+
+  passengers.sort(
+    (a, b) =>
+      new Date(b.createdAt || 0).getTime() -
+      new Date(a.createdAt || 0).getTime()
+  );
+
+  return {
+    success: true,
+    passengers
+  };
+}
+
 async function listAllDrivers(env, user) {
   await requireAdmin(env, user);
 
@@ -4405,7 +4438,13 @@ async function routeRequest(request, env) {
     );
   }
 
-  if (method === "GET" && path === "/admin/vehicles") {
+  if (method === "GET" && path === "/admin/passengers") {
+  return apiResponse(
+    await listAdminPassengers(env, user)
+  );
+}
+
+if (method === "GET" && path === "/admin/vehicles") {
     return apiResponse(
       await listAllVehicles(env, user)
     );
