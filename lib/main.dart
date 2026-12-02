@@ -1678,7 +1678,7 @@ class _MainEntryScreenState extends LocaleAwareState<MainEntryScreen> {
                   'Golden Louage',
                   style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold),
                 ),
-                if (kDebugMode) const ActiveAdsBanner(),
+                const ActiveAdsBanner(),
                 const SizedBox(height: 16),
                 const SizedBox(height: 32),
                 _entryButton(
@@ -3888,17 +3888,6 @@ class _ActiveAdsBannerState extends State<ActiveAdsBanner> {
       debugPrint('Ads loading error: $e');
     }
 
-    if (kDebugMode && _ads.isEmpty) {
-      _ads = [
-        {
-          'id': 'golden-test-image',
-          'companyName': 'اختبار الإعلان',
-          'mediaType': 'image',
-          'mediaUrl': 'https://picsum.photos/seed/goldenlouage/1000/500',
-          'clickUrl': '',
-        },
-      ];
-    }
 
     if (mounted) {
       setState(() => _loading = false);
