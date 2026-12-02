@@ -4110,8 +4110,25 @@ class _AdMediaState extends State<_AdMedia>
       return Image.network(
         widget.mediaUrl,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) =>
-            const Center(child: Icon(Icons.image_not_supported)),
+        loadingBuilder: (context, child, progress) {
+          if (progress == null) return child;
+          return const Center(
+            child: CircularProgressIndicator(),
+          );
+        },
+        errorBuilder: (context, error, stack) {
+          debugPrint('Ad image error: $error');
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Text(
+                'فشل تحميل الصورة: $error',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.red),
+              ),
+            ),
+          );
+        },
       );
     }
 
