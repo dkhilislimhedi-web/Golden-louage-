@@ -1,3 +1,6 @@
+import 'package:flutter/foundation.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:video_player/video_player.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -1675,6 +1678,8 @@ class _MainEntryScreenState extends LocaleAwareState<MainEntryScreen> {
                   'Golden Louage',
                   style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold),
                 ),
+                if (kDebugMode) const ActiveAdsBanner(),
+                const SizedBox(height: 16),
                 const SizedBox(height: 32),
                 _entryButton(
                   context,
@@ -2580,6 +2585,7 @@ class _AdminDashboardScreenState
     _AdminSectionItem('الرحلات المنجزة', 'Completed trips', Icons.task_alt),
     _AdminSectionItem('الرحلات الموقوفة', 'Stopped trips', Icons.stop_circle),
     _AdminSectionItem('المسافرون', 'Passengers', Icons.people),
+    _AdminSectionItem('إدارة الإعلانات', 'Advertisements', Icons.campaign),
   ];
 
   @override
@@ -2704,6 +2710,8 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
       'Stopped trips': 'الرحلات الموقوفة',
       'المسافرون': 'Passengers',
       'Passengers': 'المسافرون',
+      'إدارة الإعلانات': 'Advertisements',
+      'Advertisements': 'إدارة الإعلانات',
     };
     final english = {
       'Trips',
@@ -2717,6 +2725,7 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
       'Completed trips',
       'Stopped trips',
       'Passengers',
+      'Advertisements',
     };
     final mapped = translations[widget.title] ?? widget.title;
     return _en
@@ -2780,6 +2789,9 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
   bool get _passengerSection =>
       widget.title == 'المسافرون' || widget.title == 'Passengers';
 
+  bool get _adsSection =>
+      widget.title == 'إدارة الإعلانات' || widget.title == 'Advertisements';
+
   bool _loading = true;
   String? _error;
   List<dynamic> _applications = [];
@@ -2792,14 +2804,19 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
         _tripSection ||
         _vehicleSection ||
         _driverStopRequestsSection ||
-        _passengerSection) {
+        _passengerSection ||
+      _adsSection) {
       _load();
     } else {
       _loading = false;
     }
   }
 
-  Future<Map<String, dynamic>> _request(String method, String path) async {
+  Future<Map<String, dynamic>> _request(
+    String method,
+    String path, {
+    Map<String, dynamic> payload = const {},
+  }) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
       throw Exception(
@@ -2820,16 +2837,19 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
     };
 
     final response = method == 'GET'
-        ? await http
-              .get(uri, headers: headers)
-              .timeout(const Duration(seconds: 25))
-        : await http
-              .post(
+        ? await http.get(uri, headers: headers)
+            .timeout(const Duration(seconds: 25))
+        : method == 'PATCH'
+            ? await http.patch(
                 uri,
                 headers: headers,
-                body: jsonEncode(<String, dynamic>{}),
-              )
-              .timeout(const Duration(seconds: 25));
+                body: jsonEncode(payload),
+              ).timeout(const Duration(seconds: 25))
+            : await http.post(
+                uri,
+                headers: headers,
+                body: jsonEncode(payload),
+              ).timeout(const Duration(seconds: 25));
 
     dynamic data;
     try {
@@ -2847,7 +2867,7 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
       throw Exception(
         data is Map
             ? data['error']?.toString() ??
-                  (_en ? 'Request failed.' : 'فشل الطلب.')
+                (_en ? 'Request failed.' : 'فشل الطلب.')
             : (_en ? 'Request failed.' : 'فشل الطلب.'),
       );
     }
@@ -2861,27 +2881,31 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
     });
     try {
       final isDriverList = _driverList;
-      final path = _passengerSection
-          ? '/admin/passengers'
-          : (_tripSection
-                ? '/admin/trips'
-                : (_driverStopRequestsSection
+      final path = _adsSection
+          ? '/admin/ads'
+          : (_passengerSection
+              ? '/admin/passengers'
+              : (_tripSection
+                  ? '/admin/trips'
+                  : (_driverStopRequestsSection
                       ? '/admin/driver-stop-requests'
                       : (_vehicleSection
-                            ? '/admin/vehicles'
-                            : (isDriverList
-                                  ? '/drivers'
-                                  : '/drivers/applications'))));
+                          ? '/admin/vehicles'
+                          : (isDriverList
+                              ? '/drivers'
+                              : '/drivers/applications')))));
       final data = await _request('GET', path);
-      final key = _passengerSection
-          ? 'passengers'
-          : (_tripSection
-                ? 'trips'
-                : (_driverStopRequestsSection
+      final key = _adsSection
+          ? 'ads'
+          : (_passengerSection
+              ? 'passengers'
+              : (_tripSection
+                  ? 'trips'
+                  : (_driverStopRequestsSection
                       ? 'requests'
                       : (_vehicleSection
-                            ? 'vehicles'
-                            : (isDriverList ? 'drivers' : 'applications'))));
+                          ? 'vehicles'
+                          : (isDriverList ? 'drivers' : 'applications')))));
       if (data[key] is! List) {
         throw Exception(
           _en ? 'Invalid server list.' : 'قائمة الخادم غير صالحة.',
@@ -2894,7 +2918,7 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
           return _tripStatus == null ||
               raw['status']?.toString().toLowerCase() == _tripStatus;
         }
-        if (_vehicleSection || _driverStopRequestsSection || _passengerSection)
+        if (_vehicleSection || _driverStopRequestsSection || _passengerSection || _adsSection)
           return true;
         if (!isDriverList) return true;
         return raw['status']?.toString().toLowerCase() == _driverStatus;
@@ -2938,6 +2962,216 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
       return _en ? 'Passenger' : 'مسافر';
     }
     return _en ? 'Driver application' : 'طلب سائق';
+  }
+
+
+  Future<void> _editAd([Map? ad]) async {
+    final editing = ad != null;
+    final company = TextEditingController(
+      text: (ad?['companyName'] ?? '').toString(),
+    );
+    final title = TextEditingController(
+      text: (ad?['title'] ?? '').toString(),
+    );
+    final media = TextEditingController(
+      text: (ad?['mediaUrl'] ?? '').toString(),
+    );
+    final click = TextEditingController(
+      text: (ad?['clickUrl'] ?? '').toString(),
+    );
+    final starts = TextEditingController(
+      text: (ad?['startsAt'] ??
+          DateTime.now().toUtc().toIso8601String()).toString(),
+    );
+    final ends = TextEditingController(
+      text: (ad?['endsAt'] ??
+          DateTime.now().toUtc().add(const Duration(days: 30))
+              .toIso8601String()).toString(),
+    );
+    String type = (ad?['mediaType'] ?? 'image').toString();
+    bool enabled = !editing || ad['enabled'] == true;
+
+    try {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setDialogState) => AlertDialog(
+            title: Text(_en
+                ? (editing ? 'Edit advertisement' : 'New advertisement')
+                : (editing ? 'تعديل الإعلان' : 'إعلان جديد')),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: company,
+                    decoration: InputDecoration(
+                      labelText: _en ? 'Company name' : 'اسم الشركة',
+                    ),
+                  ),
+                  TextField(
+                    controller: title,
+                    decoration: InputDecoration(
+                      labelText: _en ? 'Advertisement title' : 'عنوان الإعلان',
+                    ),
+                  ),
+                  DropdownButtonFormField<String>(
+                    initialValue: type,
+                    decoration: InputDecoration(
+                      labelText: _en ? 'Media type' : 'نوع الوسيط',
+                    ),
+                    items: [
+                      DropdownMenuItem(
+                        value: 'image',
+                        child: Text(_en ? 'Image' : 'صورة'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'video',
+                        child: Text(_en ? 'Video' : 'فيديو'),
+                      ),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) setDialogState(() => type = v);
+                    },
+                  ),
+                  TextField(
+                    controller: media,
+                    decoration: InputDecoration(
+                      labelText: _en ? 'Media HTTPS URL' : 'رابط الصورة أو الفيديو',
+                    ),
+                  ),
+                  TextField(
+                    controller: click,
+                    decoration: InputDecoration(
+                      labelText: _en
+                          ? 'Click URL (optional)'
+                          : 'رابط النقر (اختياري)',
+                    ),
+                  ),
+                  TextField(
+                    controller: starts,
+                    decoration: InputDecoration(
+                      labelText: _en
+                          ? 'Start date (ISO 8601)'
+                          : 'تاريخ البداية (ISO 8601)',
+                    ),
+                  ),
+                  TextField(
+                    controller: ends,
+                    decoration: InputDecoration(
+                      labelText: _en
+                          ? 'End date (ISO 8601)'
+                          : 'تاريخ النهاية (ISO 8601)',
+                    ),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(_en ? 'Enabled' : 'مفعّل'),
+                    value: enabled,
+                    onChanged: (v) =>
+                        setDialogState(() => enabled = v),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(_en ? 'Cancel' : 'إلغاء'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(_en ? 'Save' : 'حفظ'),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      if (confirmed != true) return;
+
+      final startDate = DateTime.tryParse(starts.text.trim());
+      final endDate = DateTime.tryParse(ends.text.trim());
+      final mediaUrl = media.text.trim();
+      final clickUrl = click.text.trim();
+
+      if (company.text.trim().isEmpty ||
+          mediaUrl.isEmpty ||
+          !mediaUrl.startsWith('https://') ||
+          (clickUrl.isNotEmpty && !clickUrl.startsWith('https://')) ||
+          startDate == null ||
+          endDate == null ||
+          !endDate.isAfter(startDate)) {
+        throw Exception(_en
+            ? 'Check company, HTTPS links, and dates.'
+            : 'تحقق من اسم الشركة والروابط وتواريخ الإعلان.');
+      }
+
+      final payload = {
+        'companyName': company.text.trim(),
+        'title': title.text.trim(),
+        'mediaType': type,
+        'mediaUrl': mediaUrl,
+        'clickUrl': clickUrl,
+        'startsAt': startDate.toUtc().toIso8601String(),
+        'endsAt': endDate.toUtc().toIso8601String(),
+        'enabled': enabled,
+      };
+
+      final id = editing ? _id(Map<String, dynamic>.from(ad)) : '';
+      if (editing && id.isEmpty) {
+        throw Exception('Advertisement ID is missing.');
+      }
+
+      await _request(
+        editing ? 'PATCH' : 'POST',
+        editing ? '/admin/ads/${Uri.encodeComponent(id)}' : '/admin/ads',
+        payload: payload,
+      );
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_en ? 'Advertisement saved.' : 'تم حفظ الإعلان.'),
+        ),
+      );
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+        ),
+      );
+    } finally {
+      company.dispose();
+      title.dispose();
+      media.dispose();
+      click.dispose();
+      starts.dispose();
+      ends.dispose();
+    }
+  }
+
+  Future<void> _toggleAd(Map item) async {
+    final id = _id(item);
+    if (id.isEmpty) return;
+
+    try {
+      await _request(
+        'PATCH',
+        '/admin/ads/${Uri.encodeComponent(id)}',
+        payload: {'enabled': item['enabled'] != true},
+      );
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+        ),
+      );
+    }
   }
 
   Future<void> _decide(Map item, bool approve) async {
@@ -3143,7 +3377,8 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
         !_tripSection &&
         !_vehicleSection &&
         !_driverStopRequestsSection &&
-        !_passengerSection) {
+        !_passengerSection &&
+        !_adsSection) {
       return Scaffold(
         appBar: AppBar(
           title: Text(_localizedTitle),
@@ -3172,6 +3407,12 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
             onPressed: _loading ? null : _load,
             icon: const Icon(Icons.refresh),
           ),
+          if (_adsSection)
+            IconButton(
+              tooltip: _en ? 'Add advertisement' : 'إضافة إعلان',
+              onPressed: _loading ? null : () => _editAd(),
+              icon: const Icon(Icons.add_a_photo),
+            ),
           languageSwitch(),
         ],
       ),
@@ -3208,7 +3449,11 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
                     ? (_en
                           ? 'No pending stop requests.'
                           : 'لا توجد طلبات إيقاف معلقة.')
-                    : _passengerSection
+                    : _adsSection
+                                          ? (_en
+                                              ? 'No advertisements yet.'
+                                              : 'لا توجد إعلانات حالياً.')
+                                          : _passengerSection
                     ? (_en
                           ? 'No passengers registered yet.'
                           : 'لا يوجد مسافرون مسجلون حالياً.')
@@ -3231,6 +3476,65 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
                   if (raw is! Map) return const SizedBox.shrink();
                   final item = Map<String, dynamic>.from(raw);
                   final id = _id(item);
+
+                  if (_adsSection) {
+                    final company = (item['companyName'] ?? '').toString();
+                    final title = (item['title'] ?? '').toString();
+                    final mediaType = (item['mediaType'] ?? 'image').toString();
+                    final status = (item['status'] ?? '').toString();
+                    final mediaUrl = (item['mediaUrl'] ?? '').toString();
+                    final clickUrl = (item['clickUrl'] ?? '').toString();
+                    final enabled = item['enabled'] == true;
+                    return Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              company,
+                              style: const TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            if (title.isNotEmpty) Text(title),
+                            Text(
+                              '${_en ? 'Media' : 'الوسيط'}: $mediaType  •  '
+                              '${_en ? 'Status' : 'الحالة'}: $status',
+                            ),
+                            Text(
+                              '${_en ? 'Enabled' : 'مفعّل'}: '
+                              '${enabled ? (_en ? 'Yes' : 'نعم') : (_en ? 'No' : 'لا')}',
+                            ),
+                            SelectableText(
+                              '${_en ? 'Media URL' : 'رابط الوسيط'}: $mediaUrl',
+                            ),
+                            if (clickUrl.isNotEmpty)
+                              SelectableText(
+                                '${_en ? 'Click URL' : 'رابط النقر'}: $clickUrl',
+                              ),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                TextButton.icon(
+                                  onPressed: _loading ? null : () => _editAd(item),
+                                  icon: const Icon(Icons.edit),
+                                  label: Text(_en ? 'Edit' : 'تعديل'),
+                                ),
+                                TextButton.icon(
+                                  onPressed: _loading ? null : () => _toggleAd(item),
+                                  icon: Icon(enabled ? Icons.pause : Icons.play_arrow),
+                                  label: Text(
+                                    enabled
+                                        ? (_en ? 'Disable' : 'إيقاف')
+                                        : (_en ? 'Enable' : 'تفعيل'),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }
 
                   if (_tripSection) {
                     final status = (item['status'] ?? '')
@@ -3535,6 +3839,297 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
                 },
               ),
             ),
+    );
+  }
+}
+
+class ActiveAdsBanner extends StatefulWidget {
+  const ActiveAdsBanner({super.key});
+
+  @override
+  State<ActiveAdsBanner> createState() => _ActiveAdsBannerState();
+}
+
+class _ActiveAdsBannerState extends State<ActiveAdsBanner> {
+  static const String _apiUrl =
+      'https://golden-louage-api-v542.dkhilislimhedi.workers.dev';
+
+  List<Map<String, dynamic>> _ads = [];
+  bool _loading = true;
+  int _activeIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAds();
+  }
+
+  Future<void> _loadAds() async {
+    try {
+      final response = await http
+          .get(Uri.parse('$_apiUrl/ads/active'))
+          .timeout(const Duration(seconds: 15));
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final rawAds = data is Map ? data['ads'] : null;
+
+        if (rawAds is List) {
+          _ads = rawAds
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .where((ad) =>
+                  (ad['mediaUrl']?.toString() ?? '').startsWith('https://') &&
+                  ['image', 'video'].contains(ad['mediaType']))
+              .toList();
+        }
+      }
+    } catch (e) {
+      debugPrint('Ads loading error: $e');
+    }
+
+    if (kDebugMode && _ads.isEmpty) {
+      _ads = [
+        {
+          'id': 'golden-test-image',
+          'companyName': 'اختبار الإعلان',
+          'mediaType': 'image',
+          'mediaUrl': 'https://picsum.photos/seed/goldenlouage/1000/500',
+          'clickUrl': '',
+        },
+      ];
+    }
+
+    if (mounted) {
+      setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _openAd(Map<String, dynamic> ad) async {
+    final link = ad['clickUrl']?.toString().trim() ?? '';
+
+    if (link.isEmpty) return;
+
+    final uri = Uri.tryParse(link);
+    if (uri == null ||
+        (uri.scheme != 'https' && uri.scheme != 'http')) {
+      return;
+    }
+
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (e) {
+      debugPrint('Ad link error: $e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading || _ads.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: 190,
+          child: PageView.builder(
+            itemCount: _ads.length,
+            onPageChanged: (index) {
+              setState(() => _activeIndex = index);
+            },
+            itemBuilder: (context, index) {
+              final ad = _ads[index];
+
+              return GestureDetector(
+                onTap: () => _openAd(ad),
+                child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    color: Colors.black12,
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _AdMedia(
+                        key: ValueKey('${ad['id']}_${ad['mediaUrl']}'),
+                        mediaUrl: ad['mediaUrl'].toString(),
+                        isVideo: ad['mediaType'] == 'video',
+                        active: index == _activeIndex,
+                      ),
+                      Positioned(
+                        right: 8,
+                        bottom: 8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black54,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            ad['companyName']?.toString() ?? '',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        if (_ads.length > 1)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(
+                _ads.length,
+                (index) => Container(
+                  width: 7,
+                  height: 7,
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: index == _activeIndex
+                        ? Theme.of(context).colorScheme.primary
+                        : Colors.grey,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _AdMedia extends StatefulWidget {
+  final String mediaUrl;
+  final bool isVideo;
+  final bool active;
+
+  const _AdMedia({
+    super.key,
+    required this.mediaUrl,
+    required this.isVideo,
+    required this.active,
+  });
+
+  @override
+  State<_AdMedia> createState() => _AdMediaState();
+}
+
+class _AdMediaState extends State<_AdMedia>
+    with WidgetsBindingObserver {
+  VideoPlayerController? _controller;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    if (widget.active && widget.isVideo) {
+      _initializeVideo();
+    }
+  }
+
+  Future<void> _initializeVideo() async {
+    try {
+      final controller =
+          VideoPlayerController.networkUrl(Uri.parse(widget.mediaUrl));
+
+      _controller = controller;
+      await controller.initialize();
+      await controller.setLooping(true);
+      await controller.setVolume(0.8);
+
+      if (!mounted || !widget.active) {
+        await controller.pause();
+        return;
+      }
+
+      setState(() {});
+      await controller.play();
+    } catch (e) {
+      debugPrint('Ad video error: $e');
+      if (mounted) {
+        setState(() => _failed = true);
+      }
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _AdMedia oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.active != widget.active) {
+      if (widget.active && widget.isVideo) {
+        if (_controller == null && !_failed) {
+          _initializeVideo();
+        } else if (_controller?.value.isInitialized == true) {
+          _controller!.play();
+        }
+      } else {
+        _controller?.pause();
+      }
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        widget.active &&
+        _controller?.value.isInitialized == true) {
+      _controller!.play();
+    } else {
+      _controller?.pause();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.isVideo) {
+      return Image.network(
+        widget.mediaUrl,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) =>
+            const Center(child: Icon(Icons.image_not_supported)),
+      );
+    }
+
+    if (_failed) {
+      return const Center(child: Icon(Icons.videocam_off));
+    }
+
+    final controller = _controller;
+
+    if (controller == null || !controller.value.isInitialized) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    return Center(
+      child: AspectRatio(
+        aspectRatio: controller.value.aspectRatio,
+        child: VideoPlayer(controller),
+      ),
     );
   }
 }
