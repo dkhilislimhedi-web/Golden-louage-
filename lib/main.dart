@@ -61,8 +61,7 @@ Widget languageSwitch() {
         child: Text(
           locale.languageCode == 'ar' ? 'English' : 'العربية',
           style: TextStyle(
-            color:
-                IconTheme.of(context).color ??
+            color: IconTheme.of(context).color ??
                 Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.bold,
           ),
@@ -203,14 +202,12 @@ class _PassengerHomeState extends LocaleAwareState<PassengerHome> {
       }
 
       final token = await user.getIdToken(true);
-      final response = await http
-          .get(
-            Uri.parse(
-              'https://golden-louage-api-v542.dkhilislimhedi.workers.dev/passengers/me',
-            ),
-            headers: {'Authorization': 'Bearer $token'},
-          )
-          .timeout(const Duration(seconds: 25));
+      final response = await http.get(
+        Uri.parse(
+          'https://golden-louage-api-v542.dkhilislimhedi.workers.dev/passengers/me',
+        ),
+        headers: {'Authorization': 'Bearer $token'},
+      ).timeout(const Duration(seconds: 25));
 
       final data = jsonDecode(response.body);
 
@@ -223,12 +220,12 @@ class _PassengerHomeState extends LocaleAwareState<PassengerHome> {
         showMessage(
           data is Map
               ? data['error']?.toString() ??
-                    (appLocale.value.languageCode == 'en'
-                        ? 'Passenger verification failed.'
-                        : 'تعذر التحقق من حساب المسافر')
+                  (appLocale.value.languageCode == 'en'
+                      ? 'Passenger verification failed.'
+                      : 'تعذر التحقق من حساب المسافر')
               : (appLocale.value.languageCode == 'en'
-                    ? 'Invalid server response.'
-                    : 'استجابة غير صالحة من الخادم'),
+                  ? 'Invalid server response.'
+                  : 'استجابة غير صالحة من الخادم'),
         );
         return;
       }
@@ -314,8 +311,9 @@ class _PassengerHomeState extends LocaleAwareState<PassengerHome> {
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 15, color: Colors.black54),
             ),
-            const SizedBox(height: 30),
-
+            const SizedBox(height: 18),
+            const ActiveAdsBanner(),
+            const SizedBox(height: 24),
             Card(
               elevation: 2,
               child: Padding(
@@ -331,7 +329,6 @@ class _PassengerHomeState extends LocaleAwareState<PassengerHome> {
                       ),
                     ),
                     const SizedBox(height: 20),
-
                     if (stationsLoading)
                       const Center(child: CircularProgressIndicator())
                     else if (stations.isEmpty)
@@ -340,7 +337,6 @@ class _PassengerHomeState extends LocaleAwareState<PassengerHome> {
                             ? 'No stations currently available'
                             : 'لا توجد محطات متاحة حالياً',
                       ),
-
                     if (!stationsLoading && stations.isNotEmpty) ...[
                       DropdownButtonFormField<String>(
                         initialValue: originId,
@@ -362,9 +358,7 @@ class _PassengerHomeState extends LocaleAwareState<PassengerHome> {
                           setState(() => originId = value);
                         },
                       ),
-
                       const SizedBox(height: 18),
-
                       DropdownButtonFormField<String>(
                         initialValue: destinationId,
                         isExpanded: true,
@@ -387,7 +381,6 @@ class _PassengerHomeState extends LocaleAwareState<PassengerHome> {
                       ),
                     ],
                     const SizedBox(height: 22),
-
                     SizedBox(
                       height: 52,
                       child: ElevatedButton.icon(
@@ -407,9 +400,7 @@ class _PassengerHomeState extends LocaleAwareState<PassengerHome> {
                 ),
               ),
             ),
-
             const SizedBox(height: 25),
-
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -645,8 +636,7 @@ class _PassengerBookingsScreenState
       final location = data['location'];
       if (data['isLive'] == true && location is Map) {
         setState(() {
-          _locationText =
-              'خط العرض: ${location['latitude']}\n'
+          _locationText = 'خط العرض: ${location['latitude']}\n'
               'خط الطول: ${location['longitude']}';
         });
       } else {
@@ -671,9 +661,8 @@ class _PassengerBookingsScreenState
     _timer?.cancel();
     setState(() {
       _trackingTripId = tripId;
-      _locationText = _isArabic
-          ? 'جارٍ جلب موقع السائق...'
-          : 'Loading driver location...';
+      _locationText =
+          _isArabic ? 'جارٍ جلب موقع السائق...' : 'Loading driver location...';
     });
 
     _loadLocation(tripId);
@@ -751,123 +740,129 @@ class _PassengerBookingsScreenState
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _message.isNotEmpty
-          ? Center(child: Text(_message))
-          : _bookings.isEmpty
-          ? Center(child: Text(isArabic ? 'لا توجد حجوزات' : 'No bookings'))
-          : ListView.builder(
-              padding: const EdgeInsets.all(12),
-              itemCount: _bookings.length,
-              itemBuilder: (context, index) {
-                final booking = Map<String, dynamic>.from(
-                  _bookings[index] as Map,
-                );
+              ? Center(child: Text(_message))
+              : _bookings.isEmpty
+                  ? Center(
+                      child: Text(isArabic ? 'لا توجد حجوزات' : 'No bookings'))
+                  : ListView.builder(
+                      padding: const EdgeInsets.all(12),
+                      itemCount: _bookings.length,
+                      itemBuilder: (context, index) {
+                        final booking = Map<String, dynamic>.from(
+                          _bookings[index] as Map,
+                        );
 
-                final status = booking['status']?.toString() ?? '';
-                final tripId = booking['tripId']?.toString() ?? '';
-                final id = _bookingId(booking);
-                final expiresAt = DateTime.tryParse(
-                  booking['holdExpiresAt']?.toString() ?? '',
-                );
-                final remaining = expiresAt == null
-                    ? Duration.zero
-                    : expiresAt.difference(DateTime.now());
-                final canConfirm =
-                    status == 'held' &&
-                    expiresAt != null &&
-                    remaining > Duration.zero &&
-                    id.isNotEmpty;
-                final confirming = _confirmingBookings.contains(id);
-                final phone = _driverPhones[tripId] ?? '';
+                        final status = booking['status']?.toString() ?? '';
+                        final tripId = booking['tripId']?.toString() ?? '';
+                        final id = _bookingId(booking);
+                        final expiresAt = DateTime.tryParse(
+                          booking['holdExpiresAt']?.toString() ?? '',
+                        );
+                        final remaining = expiresAt == null
+                            ? Duration.zero
+                            : expiresAt.difference(DateTime.now());
+                        final canConfirm = status == 'held' &&
+                            expiresAt != null &&
+                            remaining > Duration.zero &&
+                            id.isNotEmpty;
+                        final confirming = _confirmingBookings.contains(id);
+                        final phone = _driverPhones[tripId] ?? '';
 
-                return Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${booking['origin'] ?? ''} ← '
-                          '${booking['destination'] ?? ''}',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          isArabic
-                              ? 'حالة الحجز: ${_statusText(status)}'
-                              : 'Booking status: ${_statusText(status)}',
-                        ),
-                        Text(
-                          isArabic
-                              ? 'رقم السيارة: ${booking['vehicleRegistration'] ?? 'غير متوفر'}'
-                              : 'Vehicle: ${booking['vehicleRegistration'] ?? 'Unavailable'}',
-                        ),
-                        if (phone.isNotEmpty)
-                          SelectableText(
-                            isArabic
-                                ? 'هاتف السائق: $phone'
-                                : 'Driver phone: $phone',
-                          ),
-                        if (status == 'held') ...[
-                          const SizedBox(height: 8),
-                          if (expiresAt == null)
-                            Text(
-                              isArabic
-                                  ? 'تعذر تحديد وقت انتهاء المهلة. حدّث القائمة.'
-                                  : 'Expiry time unavailable. Refresh the list.',
-                            )
-                          else if (remaining > Duration.zero) ...[
-                            Text(
-                              isArabic
-                                  ? 'الوقت المتبقي للتأكيد: ${_countdown(remaining)}'
-                                  : 'Time left to confirm: ${_countdown(remaining)}',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            SizedBox(
-                              width: double.infinity,
-                              child: ElevatedButton(
-                                onPressed: confirming || !canConfirm
-                                    ? null
-                                    : () => _confirmBooking(booking),
-                                child: confirming
-                                    ? const SizedBox(
-                                        width: 20,
-                                        height: 20,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    : Text(
-                                        isArabic
-                                            ? 'تأكيد الحجز'
-                                            : 'Confirm booking',
+                        return Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${booking['origin'] ?? ''} ← '
+                                  '${booking['destination'] ?? ''}',
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.bold),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  isArabic
+                                      ? 'حالة الحجز: ${_statusText(status)}'
+                                      : 'Booking status: ${_statusText(status)}',
+                                ),
+                                Text(
+                                  isArabic
+                                      ? 'رقم السيارة: ${booking['vehicleRegistration'] ?? 'غير متوفر'}'
+                                      : 'Vehicle: ${booking['vehicleRegistration'] ?? 'Unavailable'}',
+                                ),
+                                if (phone.isNotEmpty)
+                                  SelectableText(
+                                    isArabic
+                                        ? 'هاتف السائق: $phone'
+                                        : 'Driver phone: $phone',
+                                  ),
+                                if (status == 'held') ...[
+                                  const SizedBox(height: 8),
+                                  if (expiresAt == null)
+                                    Text(
+                                      isArabic
+                                          ? 'تعذر تحديد وقت انتهاء المهلة. حدّث القائمة.'
+                                          : 'Expiry time unavailable. Refresh the list.',
+                                    )
+                                  else if (remaining > Duration.zero) ...[
+                                    Text(
+                                      isArabic
+                                          ? 'الوقت المتبقي للتأكيد: ${_countdown(remaining)}'
+                                          : 'Time left to confirm: ${_countdown(remaining)}',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
                                       ),
-                              ),
-                            ),
-                          ] else
-                            Text(
-                              isArabic ? 'انتهت مهلة التأكيد. حدّث القائمة.' : 'Confirmation time expired. Refresh the list.',
-                            ),
-                        ],
-                        if (status == 'confirmed' && tripId.isNotEmpty)
-                          TextButton.icon(
-                            onPressed: () => _track(tripId),
-                            icon: const Icon(Icons.location_on),
-                            label: Text(
-                              isArabic ? 'متابعة موقع السائق' : 'Track driver',
+                                    ),
+                                    const SizedBox(height: 6),
+                                    SizedBox(
+                                      width: double.infinity,
+                                      child: ElevatedButton(
+                                        onPressed: confirming || !canConfirm
+                                            ? null
+                                            : () => _confirmBooking(booking),
+                                        child: confirming
+                                            ? const SizedBox(
+                                                width: 20,
+                                                height: 20,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                  strokeWidth: 2,
+                                                ),
+                                              )
+                                            : Text(
+                                                isArabic
+                                                    ? 'تأكيد الحجز'
+                                                    : 'Confirm booking',
+                                              ),
+                                      ),
+                                    ),
+                                  ] else
+                                    Text(
+                                      isArabic
+                                          ? 'انتهت مهلة التأكيد. حدّث القائمة.'
+                                          : 'Confirmation time expired. Refresh the list.',
+                                    ),
+                                ],
+                                if (status == 'confirmed' && tripId.isNotEmpty)
+                                  TextButton.icon(
+                                    onPressed: () => _track(tripId),
+                                    icon: const Icon(Icons.location_on),
+                                    label: Text(
+                                      isArabic
+                                          ? 'متابعة موقع السائق'
+                                          : 'Track driver',
+                                    ),
+                                  ),
+                                if (_trackingTripId == tripId &&
+                                    _locationText.isNotEmpty)
+                                  Text(_locationText),
+                              ],
                             ),
                           ),
-                        if (_trackingTripId == tripId &&
-                            _locationText.isNotEmpty)
-                          Text(_locationText),
-                      ],
+                        );
+                      },
                     ),
-                  ),
-                );
-              },
-            ),
     );
   }
 }
@@ -936,9 +931,9 @@ class _SearchResultsScreenState extends LocaleAwareState<SearchResultsScreen> {
         },
       );
 
-      final response = await http
-          .get(uri, headers: {'Authorization': 'Bearer $token'})
-          .timeout(const Duration(seconds: 30));
+      final response = await http.get(uri, headers: {
+        'Authorization': 'Bearer $token'
+      }).timeout(const Duration(seconds: 30));
 
       final data = jsonDecode(response.body);
 
@@ -950,10 +945,10 @@ class _SearchResultsScreenState extends LocaleAwareState<SearchResultsScreen> {
         throw Exception(
           data is Map
               ? data['error']?.toString() ??
-                    (_en ? 'Could not load trips.' : 'تعذر تحميل الرحلات.')
+                  (_en ? 'Could not load trips.' : 'تعذر تحميل الرحلات.')
               : (_en
-                    ? 'Invalid server response.'
-                    : 'استجابة غير صالحة من الخادم.'),
+                  ? 'Invalid server response.'
+                  : 'استجابة غير صالحة من الخادم.'),
         );
       }
 
@@ -1019,7 +1014,7 @@ class _SearchResultsScreenState extends LocaleAwareState<SearchResultsScreen> {
         throw Exception(
           data is Map
               ? data['error'] ??
-                    (_en ? 'Could not create the booking.' : 'تعذر إنشاء الحجز')
+                  (_en ? 'Could not create the booking.' : 'تعذر إنشاء الحجز')
               : (_en ? 'Invalid server response.' : 'استجابة غير صالحة'),
         );
       }
@@ -1329,12 +1324,10 @@ class _AccountScreenState extends LocaleAwareState<AccountScreen> {
         final user = credential.user!;
         final token = await user.getIdToken(true);
 
-        final response = await http
-            .get(
-              Uri.parse('$apiUrl/passengers/me'),
-              headers: {'Authorization': 'Bearer $token'},
-            )
-            .timeout(const Duration(seconds: 25));
+        final response = await http.get(
+          Uri.parse('$apiUrl/passengers/me'),
+          headers: {'Authorization': 'Bearer $token'},
+        ).timeout(const Duration(seconds: 25));
 
         final data = jsonDecode(response.body);
 
@@ -1347,12 +1340,12 @@ class _AccountScreenState extends LocaleAwareState<AccountScreen> {
           throw Exception(
             data is Map
                 ? data['error'] ??
-                      (en
-                          ? 'Passenger profile verification failed.'
-                          : 'تعذر التحقق من ملف الراكب.')
+                    (en
+                        ? 'Passenger profile verification failed.'
+                        : 'تعذر التحقق من ملف الراكب.')
                 : (en
-                      ? 'Invalid server response.'
-                      : 'استجابة غير صالحة من الخادم.'),
+                    ? 'Invalid server response.'
+                    : 'استجابة غير صالحة من الخادم.'),
           );
         }
       } else {
@@ -1413,8 +1406,8 @@ class _AccountScreenState extends LocaleAwareState<AccountScreen> {
         _message = _loginMode
             ? (en ? 'Login successful.' : 'تم تسجيل الدخول بنجاح.')
             : (en
-                  ? 'Account and passenger profile created successfully.'
-                  : 'تم إنشاء الحساب وملف الراكب بنجاح.');
+                ? 'Account and passenger profile created successfully.'
+                : 'تم إنشاء الحساب وملف الراكب بنجاح.');
       });
 
       if (_loginMode) {
@@ -1524,8 +1517,8 @@ class _AccountScreenState extends LocaleAwareState<AccountScreen> {
                       ),
                       validator: (v) => v == null || v.trim().isEmpty
                           ? en
-                                ? 'Enter your full name'
-                                : 'أدخل الاسم الكامل'
+                              ? 'Enter your full name'
+                              : 'أدخل الاسم الكامل'
                           : null,
                     ),
                     const SizedBox(height: 15),
@@ -1541,8 +1534,8 @@ class _AccountScreenState extends LocaleAwareState<AccountScreen> {
                       ),
                       validator: (v) => v == null || v.trim().isEmpty
                           ? en
-                                ? 'Enter your phone number'
-                                : 'أدخل رقم الهاتف'
+                              ? 'Enter your phone number'
+                              : 'أدخل رقم الهاتف'
                           : null,
                     ),
                     const SizedBox(height: 15),
@@ -1559,8 +1552,8 @@ class _AccountScreenState extends LocaleAwareState<AccountScreen> {
                     ),
                     validator: (v) => v == null || !v.contains('@')
                         ? en
-                              ? 'Enter a valid email address'
-                              : 'أدخل بريداً إلكترونياً صحيحاً'
+                            ? 'Enter a valid email address'
+                            : 'أدخل بريداً إلكترونياً صحيحاً'
                         : null,
                   ),
                   const SizedBox(height: 15),
@@ -1576,8 +1569,8 @@ class _AccountScreenState extends LocaleAwareState<AccountScreen> {
                     ),
                     validator: (v) => v == null || v.length < 6
                         ? en
-                              ? 'Password must be at least 6 characters'
-                              : 'كلمة المرور يجب أن تكون 6 أحرف على الأقل'
+                            ? 'Password must be at least 6 characters'
+                            : 'كلمة المرور يجب أن تكون 6 أحرف على الأقل'
                         : null,
                   ),
                   const SizedBox(height: 22),
@@ -1628,11 +1621,11 @@ class _AccountScreenState extends LocaleAwareState<AccountScreen> {
               child: Text(
                 _loginMode
                     ? en
-                          ? 'Don’t have an account? Create one'
-                          : 'ليس لديك حساب؟ أنشئ حساباً جديداً'
+                        ? 'Don’t have an account? Create one'
+                        : 'ليس لديك حساب؟ أنشئ حساباً جديداً'
                     : en
-                    ? 'Already have an account? Log in'
-                    : 'لديك حساب بالفعل؟ سجل الدخول',
+                        ? 'Already have an account? Log in'
+                        : 'لديك حساب بالفعل؟ سجل الدخول',
               ),
             ),
           ],
@@ -1711,6 +1704,18 @@ class _MainEntryScreenState extends LocaleAwareState<MainEntryScreen> {
                   () => Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => const PassengerHome()),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                _entryButton(
+                  context,
+                  en ? 'For Advertising' : 'للإشهار',
+                  Icons.business,
+                  () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const CompanyPortalScreen(),
+                    ),
                   ),
                 ),
               ],
@@ -1796,12 +1801,10 @@ class _RoleLoginScreenState extends LocaleAwareState<RoleLoginScreen> {
       }
 
       final path = widget.isAdmin ? '/drivers' : '/drivers/me';
-      final response = await http
-          .get(
-            Uri.parse('$_apiUrl$path'),
-            headers: {'Authorization': 'Bearer $token'},
-          )
-          .timeout(const Duration(seconds: 25));
+      final response = await http.get(
+        Uri.parse('$_apiUrl$path'),
+        headers: {'Authorization': 'Bearer $token'},
+      ).timeout(const Duration(seconds: 25));
 
       dynamic decoded;
       try {
@@ -1819,12 +1822,12 @@ class _RoleLoginScreenState extends LocaleAwareState<RoleLoginScreen> {
         throw Exception(
           decoded is Map
               ? decoded['error']?.toString() ??
-                    (_en
-                        ? 'Account verification failed.'
-                        : 'فشل التحقق من الحساب.')
+                  (_en
+                      ? 'Account verification failed.'
+                      : 'فشل التحقق من الحساب.')
               : (_en
-                    ? 'Account verification failed.'
-                    : 'فشل التحقق من الحساب.'),
+                  ? 'Account verification failed.'
+                  : 'فشل التحقق من الحساب.'),
         );
       }
 
@@ -1857,9 +1860,8 @@ class _RoleLoginScreenState extends LocaleAwareState<RoleLoginScreen> {
         switch (status) {
           case 'approved':
             driverApproved = true;
-            result = _en
-                ? 'Your driver account is approved.'
-                : 'حساب السائق معتمد.';
+            result =
+                _en ? 'Your driver account is approved.' : 'حساب السائق معتمد.';
             break;
           case 'pending':
             result = _en
@@ -1877,9 +1879,8 @@ class _RoleLoginScreenState extends LocaleAwareState<RoleLoginScreen> {
                 : 'اعتماد حسابك معلّق.';
             break;
           default:
-            result = _en
-                ? 'Driver status: $status'
-                : 'حالة حساب السائق: $status';
+            result =
+                _en ? 'Driver status: $status' : 'حالة حساب السائق: $status';
         }
       }
 
@@ -1956,8 +1957,8 @@ class _RoleLoginScreenState extends LocaleAwareState<RoleLoginScreen> {
                     ),
                     validator: (value) => value == null || !value.contains('@')
                         ? (_en
-                              ? 'Enter a valid email.'
-                              : 'أدخل بريداً إلكترونياً صحيحاً.')
+                            ? 'Enter a valid email.'
+                            : 'أدخل بريداً إلكترونياً صحيحاً.')
                         : null,
                   ),
                   const SizedBox(height: 16),
@@ -2068,15 +2069,15 @@ class _DriverTripsScreenState extends LocaleAwareState<DriverTripsScreen> {
 
     final response = method == 'GET'
         ? await http
-              .get(uri, headers: headers)
-              .timeout(const Duration(seconds: 25))
+            .get(uri, headers: headers)
+            .timeout(const Duration(seconds: 25))
         : await http
-              .post(
-                uri,
-                headers: headers,
-                body: jsonEncode(body ?? <String, dynamic>{}),
-              )
-              .timeout(const Duration(seconds: 25));
+            .post(
+              uri,
+              headers: headers,
+              body: jsonEncode(body ?? <String, dynamic>{}),
+            )
+            .timeout(const Duration(seconds: 25));
 
     dynamic data;
     try {
@@ -2094,7 +2095,7 @@ class _DriverTripsScreenState extends LocaleAwareState<DriverTripsScreen> {
       throw Exception(
         data is Map
             ? data['error']?.toString() ??
-                  (_en ? 'Request failed.' : 'فشل الطلب.')
+                (_en ? 'Request failed.' : 'فشل الطلب.')
             : (_en ? 'Request failed.' : 'فشل الطلب.'),
       );
     }
@@ -2120,9 +2121,9 @@ class _DriverTripsScreenState extends LocaleAwareState<DriverTripsScreen> {
       final raw = data['bookings'];
       final bookings = raw is List
           ? raw
-                .whereType<Map>()
-                .map((e) => Map<String, dynamic>.from(e))
-                .toList()
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList()
           : <Map<String, dynamic>>[];
 
       if (mounted) {
@@ -2187,9 +2188,9 @@ class _DriverTripsScreenState extends LocaleAwareState<DriverTripsScreen> {
       final raw = data['trips'];
       final trips = raw is List
           ? raw
-                .whereType<Map>()
-                .map((e) => Map<String, dynamic>.from(e))
-                .toList()
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList()
           : <Map<String, dynamic>>[];
 
       if (!mounted) return;
@@ -2259,8 +2260,7 @@ class _DriverTripsScreenState extends LocaleAwareState<DriverTripsScreen> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _message =
-              (_en ? 'GPS unavailable: ' : 'الموقع غير متاح: ') +
+          _message = (_en ? 'GPS unavailable: ' : 'الموقع غير متاح: ') +
               e.toString().replaceFirst('Exception: ', '');
         });
       }
@@ -2379,7 +2379,6 @@ class _DriverTripsScreenState extends LocaleAwareState<DriverTripsScreen> {
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ),
-
                   if (_driverBookings.any((b) => b['status'] == 'pending')) ...[
                     Padding(
                       padding: const EdgeInsets.only(top: 8, bottom: 12),
@@ -2394,73 +2393,75 @@ class _DriverTripsScreenState extends LocaleAwareState<DriverTripsScreen> {
                     ..._driverBookings
                         .where((b) => b['status'] == 'pending')
                         .map((booking) {
-                          final bookingId = _bookingId(booking);
-                          final passenger =
-                              (booking['passengerName'] ??
-                                      booking['passengerDisplayName'] ??
-                                      booking['name'] ??
-                                      '')
-                                  .toString();
-                          final seat = booking['seatNumber']?.toString() ?? '';
-                          final origin = booking['origin']?.toString() ?? '';
-                          final destination =
-                              booking['destination']?.toString() ?? '';
-                          final busy = _bookingActions.contains(bookingId);
+                      final bookingId = _bookingId(booking);
+                      final passenger = (booking['passengerName'] ??
+                              booking['passengerDisplayName'] ??
+                              booking['name'] ??
+                              '')
+                          .toString();
+                      final seat = booking['seatNumber']?.toString() ?? '';
+                      final origin = booking['origin']?.toString() ?? '';
+                      final destination =
+                          booking['destination']?.toString() ?? '';
+                      final busy = _bookingActions.contains(bookingId);
 
-                          return Card(
-                            margin: const EdgeInsets.only(bottom: 10),
-                            child: Padding(
-                              padding: const EdgeInsets.all(14),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                passenger.isEmpty
+                                    ? (en ? 'Passenger' : 'المسافر')
+                                    : passenger,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                ),
+                              ),
+                              if (seat.isNotEmpty)
+                                Text('${en ? 'Seat' : 'المقعد'}: $seat'),
+                              if (origin.isNotEmpty || destination.isNotEmpty)
+                                Text('$origin ← $destination'),
+                              const SizedBox(height: 10),
+                              Row(
                                 children: [
-                                  Text(
-                                    passenger.isEmpty
-                                        ? (en ? 'Passenger' : 'المسافر')
-                                        : passenger,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 16,
+                                  Expanded(
+                                    child: FilledButton(
+                                      onPressed: busy || bookingId.isEmpty
+                                          ? null
+                                          : () => _respondToBooking(
+                                                booking,
+                                                'accept',
+                                              ),
+                                      child: Text(en ? 'Accept' : 'قبول'),
                                     ),
                                   ),
-                                  if (seat.isNotEmpty)
-                                    Text('${en ? 'Seat' : 'المقعد'}: $seat'),
-                                  if (origin.isNotEmpty ||
-                                      destination.isNotEmpty)
-                                    Text('$origin ← $destination'),
-                                  const SizedBox(height: 10),
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: FilledButton(
-                                          onPressed: busy || bookingId.isEmpty
-                                              ? null
-                                              : () => _respondToBooking(
-                                                  booking,
-                                                  'accept',
-                                                ),
-                                          child: Text(en ? 'Accept' : 'قبول'),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: OutlinedButton(
-                                          onPressed: busy || bookingId.isEmpty
-                                              ? null
-                                              : () => _respondToBooking(
-                                                  booking,
-                                                  'reject',
-                                                ),
-                                          child: Text(en ? 'Reject' : 'رفض'),
-                                        ),
-                                      ),
-                                    ],
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: OutlinedButton(
+                                      onPressed: busy || bookingId.isEmpty
+                                          ? null
+                                          : () => _respondToBooking(
+                                                booking,
+                                                'reject',
+                                              ),
+                                      child: Text(en ? 'Reject' : 'رفض'),
+                                    ),
                                   ),
                                 ],
                               ),
-                            ),
-                          );
-                        }),
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
+                  ],
+                  if (!_trips.any((trip) => trip['status'] == 'started')) ...[
+                    const ActiveAdsBanner(),
+                    const SizedBox(height: 12),
                   ],
                   if (_trips.isEmpty)
                     Padding(
@@ -2477,8 +2478,8 @@ class _DriverTripsScreenState extends LocaleAwareState<DriverTripsScreen> {
                     final destination = trip['destination']?.toString() ?? '';
                     final registration =
                         trip['vehicleRegistration']?.toString() ??
-                        trip['registrationNumber']?.toString() ??
-                        '';
+                            trip['registrationNumber']?.toString() ??
+                            '';
 
                     return Card(
                       margin: const EdgeInsets.only(bottom: 12),
@@ -2585,6 +2586,8 @@ class _AdminDashboardScreenState
     _AdminSectionItem('الرحلات الموقوفة', 'Stopped trips', Icons.stop_circle),
     _AdminSectionItem('المسافرون', 'Passengers', Icons.people),
     _AdminSectionItem('إدارة الإعلانات', 'Advertisements', Icons.campaign),
+    _AdminSectionItem(
+        'طلبات الإشهار', 'Advertising Requests', Icons.assignment),
   ];
 
   @override
@@ -2711,6 +2714,8 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
       'Passengers': 'المسافرون',
       'إدارة الإعلانات': 'Advertisements',
       'Advertisements': 'إدارة الإعلانات',
+      'طلبات الإشهار': 'Advertising Requests',
+      'Advertising Requests': 'طلبات الإشهار',
     };
     final english = {
       'Trips',
@@ -2725,6 +2730,7 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
       'Stopped trips',
       'Passengers',
       'Advertisements',
+      'Advertising Requests',
     };
     final mapped = translations[widget.title] ?? widget.title;
     return _en
@@ -2791,6 +2797,9 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
   bool get _adsSection =>
       widget.title == 'إدارة الإعلانات' || widget.title == 'Advertisements';
 
+  bool get _advertiserRequestsSection =>
+      widget.title == 'طلبات الإشهار' || widget.title == 'Advertising Requests';
+
   bool _loading = true;
   String? _error;
   List<dynamic> _applications = [];
@@ -2804,7 +2813,8 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
         _vehicleSection ||
         _driverStopRequestsSection ||
         _passengerSection ||
-      _adsSection) {
+        _adsSection ||
+        _advertiserRequestsSection) {
       _load();
     } else {
       _loading = false;
@@ -2836,19 +2846,24 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
     };
 
     final response = method == 'GET'
-        ? await http.get(uri, headers: headers)
+        ? await http
+            .get(uri, headers: headers)
             .timeout(const Duration(seconds: 25))
         : method == 'PATCH'
-            ? await http.patch(
-                uri,
-                headers: headers,
-                body: jsonEncode(payload),
-              ).timeout(const Duration(seconds: 25))
-            : await http.post(
-                uri,
-                headers: headers,
-                body: jsonEncode(payload),
-              ).timeout(const Duration(seconds: 25));
+            ? await http
+                .patch(
+                  uri,
+                  headers: headers,
+                  body: jsonEncode(payload),
+                )
+                .timeout(const Duration(seconds: 25))
+            : await http
+                .post(
+                  uri,
+                  headers: headers,
+                  body: jsonEncode(payload),
+                )
+                .timeout(const Duration(seconds: 25));
 
     dynamic data;
     try {
@@ -2880,31 +2895,35 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
     });
     try {
       final isDriverList = _driverList;
-      final path = _adsSection
-          ? '/admin/ads'
-          : (_passengerSection
-              ? '/admin/passengers'
-              : (_tripSection
-                  ? '/admin/trips'
-                  : (_driverStopRequestsSection
-                      ? '/admin/driver-stop-requests'
-                      : (_vehicleSection
-                          ? '/admin/vehicles'
-                          : (isDriverList
-                              ? '/drivers'
-                              : '/drivers/applications')))));
+      final path = _advertiserRequestsSection
+          ? '/admin/advertiser-requests'
+          : _adsSection
+              ? '/admin/ads'
+              : (_passengerSection
+                  ? '/admin/passengers'
+                  : (_tripSection
+                      ? '/admin/trips'
+                      : (_driverStopRequestsSection
+                          ? '/admin/driver-stop-requests'
+                          : (_vehicleSection
+                              ? '/admin/vehicles'
+                              : (isDriverList
+                                  ? '/drivers'
+                                  : '/drivers/applications')))));
       final data = await _request('GET', path);
-      final key = _adsSection
-          ? 'ads'
-          : (_passengerSection
-              ? 'passengers'
-              : (_tripSection
-                  ? 'trips'
-                  : (_driverStopRequestsSection
-                      ? 'requests'
-                      : (_vehicleSection
-                          ? 'vehicles'
-                          : (isDriverList ? 'drivers' : 'applications')))));
+      final key = _advertiserRequestsSection
+          ? 'requests'
+          : _adsSection
+              ? 'ads'
+              : (_passengerSection
+                  ? 'passengers'
+                  : (_tripSection
+                      ? 'trips'
+                      : (_driverStopRequestsSection
+                          ? 'requests'
+                          : (_vehicleSection
+                              ? 'vehicles'
+                              : (isDriverList ? 'drivers' : 'applications')))));
       if (data[key] is! List) {
         throw Exception(
           _en ? 'Invalid server list.' : 'قائمة الخادم غير صالحة.',
@@ -2917,8 +2936,11 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
           return _tripStatus == null ||
               raw['status']?.toString().toLowerCase() == _tripStatus;
         }
-        if (_vehicleSection || _driverStopRequestsSection || _passengerSection || _adsSection)
-          return true;
+        if (_vehicleSection ||
+            _driverStopRequestsSection ||
+            _passengerSection ||
+            _adsSection ||
+            _advertiserRequestsSection) return true;
         if (!isDriverList) return true;
         return raw['status']?.toString().toLowerCase() == _driverStatus;
       }).toList();
@@ -2963,7 +2985,6 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
     return _en ? 'Driver application' : 'طلب سائق';
   }
 
-
   Future<void> _editAd([Map? ad]) async {
     final editing = ad != null;
     final company = TextEditingController(
@@ -2979,13 +3000,16 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
       text: (ad?['clickUrl'] ?? '').toString(),
     );
     final starts = TextEditingController(
-      text: (ad?['startsAt'] ??
-          DateTime.now().toUtc().toIso8601String()).toString(),
+      text: (ad?['startsAt'] ?? DateTime.now().toUtc().toIso8601String())
+          .toString(),
     );
     final ends = TextEditingController(
       text: (ad?['endsAt'] ??
-          DateTime.now().toUtc().add(const Duration(days: 30))
-              .toIso8601String()).toString(),
+              DateTime.now()
+                  .toUtc()
+                  .add(const Duration(days: 30))
+                  .toIso8601String())
+          .toString(),
     );
     String type = (ad?['mediaType'] ?? 'image').toString();
     bool enabled = !editing || ad['enabled'] == true;
@@ -3036,15 +3060,15 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
                   TextField(
                     controller: media,
                     decoration: InputDecoration(
-                      labelText: _en ? 'Media HTTPS URL' : 'رابط الصورة أو الفيديو',
+                      labelText:
+                          _en ? 'Media HTTPS URL' : 'رابط الصورة أو الفيديو',
                     ),
                   ),
                   TextField(
                     controller: click,
                     decoration: InputDecoration(
-                      labelText: _en
-                          ? 'Click URL (optional)'
-                          : 'رابط النقر (اختياري)',
+                      labelText:
+                          _en ? 'Click URL (optional)' : 'رابط النقر (اختياري)',
                     ),
                   ),
                   TextField(
@@ -3067,8 +3091,7 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
                     contentPadding: EdgeInsets.zero,
                     title: Text(_en ? 'Enabled' : 'مفعّل'),
                     value: enabled,
-                    onChanged: (v) =>
-                        setDialogState(() => enabled = v),
+                    onChanged: (v) => setDialogState(() => enabled = v),
                   ),
                 ],
               ),
@@ -3169,6 +3192,129 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
         SnackBar(
           content: Text(e.toString().replaceFirst('Exception: ', '')),
         ),
+      );
+    }
+  }
+
+  Future<void> _reviewAdvertiserRequest(Map item, String action) async {
+    final id = _id(item);
+    if (id.isEmpty) return;
+
+    final note = TextEditingController();
+    final approved = action == 'approve';
+
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          approved
+              ? (_en
+                  ? 'Approve advertising request?'
+                  : 'الموافقة على طلب الإشهار؟')
+              : (_en ? 'Reject advertising request?' : 'رفض طلب الإشهار؟'),
+        ),
+        content: TextField(
+          controller: note,
+          maxLines: 3,
+          decoration: InputDecoration(
+            labelText:
+                _en ? 'Manager note (optional)' : 'ملاحظة المدير (اختيارية)',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(_en ? 'Cancel' : 'إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, note.text.trim()),
+            child: Text(approved
+                ? (_en ? 'Approve' : 'موافقة')
+                : (_en ? 'Reject' : 'رفض')),
+          ),
+        ],
+      ),
+    );
+    note.dispose();
+
+    if (result == null) return;
+
+    try {
+      await _request(
+        'PATCH',
+        '/admin/advertiser-requests/${Uri.encodeComponent(id)}',
+        payload: {
+          'action': action,
+          'managerNote': result,
+        },
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(approved
+              ? (_en ? 'Request approved.' : 'تمت الموافقة على الطلب.')
+              : (_en ? 'Request rejected.' : 'تم رفض الطلب.')),
+        ),
+      );
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
+    }
+  }
+
+  Future<void> _confirmAdvertiserPayment(Map item) async {
+    final id = _id(item);
+    if (id.isEmpty) return;
+
+    final note = TextEditingController();
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(_en ? 'Confirm payment?' : 'تأكيد الدفع؟'),
+        content: TextField(
+          controller: note,
+          maxLines: 3,
+          decoration: InputDecoration(
+            labelText:
+                _en ? 'Manager note (optional)' : 'ملاحظة المدير (اختيارية)',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(_en ? 'Cancel' : 'إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, note.text.trim()),
+            child: Text(_en ? 'Confirm payment' : 'تأكيد الدفع'),
+          ),
+        ],
+      ),
+    );
+    note.dispose();
+
+    if (result == null) return;
+
+    try {
+      await _request(
+        'PATCH',
+        '/admin/advertiser-requests/${Uri.encodeComponent(id)}/payment',
+        payload: {'managerNote': result},
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_en ? 'Payment confirmed.' : 'تم تأكيد الدفع.'),
+        ),
+      );
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
       );
     }
   }
@@ -3331,8 +3477,8 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
           action == 'approve'
               ? (_en ? 'Approve vehicle?' : 'الموافقة على السيارة؟')
               : action == 'reject'
-              ? (_en ? 'Reject vehicle?' : 'رفض السيارة؟')
-              : (_en ? 'Suspend vehicle?' : 'تعليق السيارة؟'),
+                  ? (_en ? 'Reject vehicle?' : 'رفض السيارة؟')
+                  : (_en ? 'Suspend vehicle?' : 'تعليق السيارة؟'),
         ),
         content: Text(
           '${item['registrationNumber'] ?? item['plateNumber'] ?? ''}\n'
@@ -3377,7 +3523,8 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
         !_vehicleSection &&
         !_driverStopRequestsSection &&
         !_passengerSection &&
-        !_adsSection) {
+        !_adsSection &&
+        !_advertiserRequestsSection) {
       return Scaffold(
         appBar: AppBar(
           title: Text(_localizedTitle),
@@ -3418,426 +3565,589 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-          ? Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(_error!, textAlign: TextAlign.center),
+              ? Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text(_error!, textAlign: TextAlign.center),
+                      ),
+                      FilledButton(
+                        onPressed: _load,
+                        child: Text(_en ? 'Retry' : 'إعادة المحاولة'),
+                      ),
+                    ],
                   ),
-                  FilledButton(
-                    onPressed: _load,
-                    child: Text(_en ? 'Retry' : 'إعادة المحاولة'),
-                  ),
-                ],
-              ),
-            )
-          : _applications.isEmpty
-          ? Center(
-              child: Text(
-                _tripSection
-                    ? (_en
-                          ? 'No trips in this list.'
-                          : 'لا توجد رحلات في هذه القائمة.')
-                    : _vehicleSection
-                    ? (_en
-                          ? 'No vehicles in this list.'
-                          : 'لا توجد سيارات في هذه القائمة.')
-                    : _driverStopRequestsSection
-                    ? (_en
-                          ? 'No pending stop requests.'
-                          : 'لا توجد طلبات إيقاف معلقة.')
-                    : _adsSection
-                                          ? (_en
-                                              ? 'No advertisements yet.'
-                                              : 'لا توجد إعلانات حالياً.')
-                                          : _passengerSection
-                    ? (_en
-                          ? 'No passengers registered yet.'
-                          : 'لا يوجد مسافرون مسجلون حالياً.')
-                    : _en
-                    ? (_pending
-                          ? 'No pending driver applications.'
-                          : 'No drivers in this list.')
-                    : (_pending
-                          ? 'لا توجد طلبات سائقين في الانتظار.'
-                          : 'لا يوجد سائقون في هذه القائمة.'),
-              ),
-            )
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: ListView.builder(
-                padding: const EdgeInsets.all(12),
-                itemCount: _applications.length,
-                itemBuilder: (context, index) {
-                  final raw = _applications[index];
-                  if (raw is! Map) return const SizedBox.shrink();
-                  final item = Map<String, dynamic>.from(raw);
-                  final id = _id(item);
-
-                  if (_adsSection) {
-                    final company = (item['companyName'] ?? '').toString();
-                    final title = (item['title'] ?? '').toString();
-                    final mediaType = (item['mediaType'] ?? 'image').toString();
-                    final status = (item['status'] ?? '').toString();
-                    final mediaUrl = (item['mediaUrl'] ?? '').toString();
-                    final clickUrl = (item['clickUrl'] ?? '').toString();
-                    final enabled = item['enabled'] == true;
-                    return Card(
-                      child: Padding(
+                )
+              : _applications.isEmpty
+                  ? Center(
+                      child: Text(
+                        _tripSection
+                            ? (_en
+                                ? 'No trips in this list.'
+                                : 'لا توجد رحلات في هذه القائمة.')
+                            : _vehicleSection
+                                ? (_en
+                                    ? 'No vehicles in this list.'
+                                    : 'لا توجد سيارات في هذه القائمة.')
+                                : _driverStopRequestsSection
+                                    ? (_en
+                                        ? 'No pending stop requests.'
+                                        : 'لا توجد طلبات إيقاف معلقة.')
+                                    : _advertiserRequestsSection
+                                        ? (_en
+                                            ? 'No advertising requests.'
+                                            : 'لا توجد طلبات إشهار حالياً.')
+                                        : _adsSection
+                                            ? (_en
+                                                ? 'No advertisements yet.'
+                                                : 'لا توجد إعلانات حالياً.')
+                                            : _passengerSection
+                                                ? (_en
+                                                    ? 'No passengers registered yet.'
+                                                    : 'لا يوجد مسافرون مسجلون حالياً.')
+                                                : _en
+                                                    ? (_pending
+                                                        ? 'No pending driver applications.'
+                                                        : 'No drivers in this list.')
+                                                    : (_pending
+                                                        ? 'لا توجد طلبات سائقين في الانتظار.'
+                                                        : 'لا يوجد سائقون في هذه القائمة.'),
+                      ),
+                    )
+                  : RefreshIndicator(
+                      onRefresh: _load,
+                      child: ListView.builder(
                         padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              company,
-                              style: const TextStyle(fontWeight: FontWeight.bold),
-                            ),
-                            if (title.isNotEmpty) Text(title),
-                            Text(
-                              '${_en ? 'Media' : 'الوسيط'}: $mediaType  •  '
-                              '${_en ? 'Status' : 'الحالة'}: $status',
-                            ),
-                            Text(
-                              '${_en ? 'Enabled' : 'مفعّل'}: '
-                              '${enabled ? (_en ? 'Yes' : 'نعم') : (_en ? 'No' : 'لا')}',
-                            ),
-                            SelectableText(
-                              '${_en ? 'Media URL' : 'رابط الوسيط'}: $mediaUrl',
-                            ),
-                            if (clickUrl.isNotEmpty)
-                              SelectableText(
-                                '${_en ? 'Click URL' : 'رابط النقر'}: $clickUrl',
-                              ),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                TextButton.icon(
-                                  onPressed: _loading ? null : () => _editAd(item),
-                                  icon: const Icon(Icons.edit),
-                                  label: Text(_en ? 'Edit' : 'تعديل'),
-                                ),
-                                TextButton.icon(
-                                  onPressed: _loading ? null : () => _toggleAd(item),
-                                  icon: Icon(enabled ? Icons.pause : Icons.play_arrow),
-                                  label: Text(
-                                    enabled
-                                        ? (_en ? 'Disable' : 'إيقاف')
-                                        : (_en ? 'Enable' : 'تفعيل'),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }
+                        itemCount: _applications.length,
+                        itemBuilder: (context, index) {
+                          final raw = _applications[index];
+                          if (raw is! Map) return const SizedBox.shrink();
+                          final item = Map<String, dynamic>.from(raw);
+                          final id = _id(item);
 
-                  if (_tripSection) {
-                    final status = (item['status'] ?? '')
-                        .toString()
-                        .toLowerCase();
-                    final driverName = (item['driverName'] ?? '')
-                        .toString()
-                        .trim();
-                    final registration = (item['vehicleRegistration'] ?? '')
-                        .toString()
-                        .trim();
-                    final vehicleType = (item['vehicleType'] ?? '')
-                        .toString()
-                        .trim();
-                    final origin = (item['origin'] ?? '').toString().trim();
-                    final destination = (item['destination'] ?? '')
-                        .toString()
-                        .trim();
-                    final departureAt = (item['departureAt'] ?? '')
-                        .toString()
-                        .trim();
-                    final occupied = item['occupiedSeatNumbers'] is List
-                        ? (item['occupiedSeatNumbers'] as List).length
-                        : 0;
-                    final available = item['availableSeatNumbers'] is List
-                        ? (item['availableSeatNumbers'] as List).length
-                        : 0;
-                    final statusLabel = status == 'open'
-                        ? (_en ? 'Open' : 'مفتوحة')
-                        : status == 'scheduled'
-                        ? (_en ? 'Scheduled' : 'مجدولة')
-                        : status == 'started'
-                        ? (_en ? 'Ongoing' : 'جارية')
-                        : status == 'completed'
-                        ? (_en ? 'Completed' : 'منجزة')
-                        : status == 'cancelled'
-                        ? (_en ? 'Stopped / cancelled' : 'موقوفة / ملغاة')
-                        : status;
+                          if (_advertiserRequestsSection) {
+                            final advertiser =
+                                (item['advertiserName'] ?? '').toString();
+                            final title = (item['title'] ?? '').toString();
+                            final phone = (item['phone'] ?? '').toString();
+                            final email = (item['email'] ?? '').toString();
+                            final status = (item['status'] ?? '').toString();
+                            final mediaUrl =
+                                (item['mediaUrl'] ?? '').toString();
+                            final mediaType =
+                                (item['mediaType'] ?? '').toString();
+                            final campaignDuration =
+                                (item['campaignDuration'] ?? '').toString();
+                            final campaignUnit =
+                                (item['campaignUnit'] ?? '').toString();
+                            final displayDuration =
+                                (item['displayDuration'] ?? '').toString();
+                            final displayUnit =
+                                (item['displayUnit'] ?? '').toString();
+                            final paymentStatus =
+                                (item['paymentStatus'] ?? '').toString();
+                            final paymentReference =
+                                (item['paymentReference'] ?? '').toString();
+                            final proofUrl =
+                                (item['proofUrl'] ?? '').toString();
+                            final managerNote =
+                                (item['managerNote'] ?? '').toString();
 
-                    return Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${_en ? 'Trip' : 'رحلة'}: $id',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
-                              ),
-                            ),
-                            if (driverName.isNotEmpty)
-                              Text('${_en ? 'Driver' : 'السائق'}: $driverName'),
-                            Text(
-                              '${_en ? 'Vehicle registration' : 'الرقم المنجمي'}: ${registration.isEmpty ? (_en ? 'Unavailable' : 'غير متوفر') : registration}',
-                            ),
-                            if (vehicleType.isNotEmpty)
-                              Text(
-                                '${_en ? 'Vehicle type' : 'نوع السيارة'}: $vehicleType',
-                              ),
-                            Text(
-                              '${_en ? 'Route' : 'المسار'}: ${origin.isEmpty ? '—' : origin} → ${destination.isEmpty ? '—' : destination}',
-                            ),
-                            if (departureAt.isNotEmpty)
-                              Text(
-                                '${_en ? 'Departure' : 'موعد الانطلاق'}: $departureAt',
-                              ),
-                            Text('${_en ? 'Status' : 'الحالة'}: $statusLabel'),
-                            Text(
-                              '${_en ? 'Occupied seats' : 'المقاعد المشغولة'}: $occupied / 8',
-                            ),
-                            Text(
-                              '${_en ? 'Available seats' : 'المقاعد المتاحة'}: $available / 8',
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }
+                            final pendingReview = status == 'pending_review';
+                            final paymentReview = status == 'payment_review' &&
+                                paymentStatus == 'submitted';
 
-                  if (_driverStopRequestsSection) {
-                    final reason = (item['reason'] ?? '').toString().trim();
-                    final createdAt = (item['createdAt'] ?? '')
-                        .toString()
-                        .trim();
-
-                    return Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _name(item),
-                              style: const TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            if (reason.isNotEmpty)
-                              Text('${_en ? 'Reason' : 'السبب'}: $reason'),
-                            if (createdAt.isNotEmpty)
-                              Text(
-                                '${_en ? 'Request date' : 'تاريخ الطلب'}: $createdAt',
-                              ),
-                            const SizedBox(height: 12),
-                            SizedBox(
-                              width: double.infinity,
-                              child: FilledButton.icon(
-                                onPressed: id.isEmpty
-                                    ? null
-                                    : () => _approveDriverStopRequest(item),
-                                icon: const Icon(Icons.check_circle),
-                                label: Text(
-                                  _en
-                                      ? 'Approve and execute'
-                                      : 'الموافقة والتنفيذ',
+                            return Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      advertiser.isEmpty
+                                          ? (_en ? 'Advertiser' : 'المعلن')
+                                          : advertiser,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 17,
+                                      ),
+                                    ),
+                                    if (title.isNotEmpty) Text(title),
+                                    if (phone.isNotEmpty)
+                                      SelectableText(
+                                          '${_en ? 'Phone' : 'الهاتف'}: $phone'),
+                                    if (email.isNotEmpty)
+                                      SelectableText(
+                                          '${_en ? 'Email' : 'البريد'}: $email'),
+                                    Text(
+                                        '${_en ? 'Status' : 'الحالة'}: $status'),
+                                    Text(
+                                      '${_en ? 'Campaign duration' : 'مدة الحملة'}: '
+                                      '$campaignDuration $campaignUnit',
+                                    ),
+                                    Text(
+                                      '${_en ? 'Display duration' : 'مدة العرض'}: '
+                                      '$displayDuration $displayUnit',
+                                    ),
+                                    if (mediaType.isNotEmpty)
+                                      Text(
+                                          '${_en ? 'Media type' : 'نوع الوسيط'}: $mediaType'),
+                                    if (mediaUrl.isNotEmpty)
+                                      SelectableText(
+                                          '${_en ? 'Media URL' : 'رابط الوسيط'}: $mediaUrl'),
+                                    Text(
+                                      '${_en ? 'Payment status' : 'حالة الدفع'}: $paymentStatus',
+                                    ),
+                                    if (paymentReference.isNotEmpty)
+                                      SelectableText(
+                                        '${_en ? 'Transfer reference' : 'مرجع التحويل'}: $paymentReference',
+                                      ),
+                                    if (proofUrl.isNotEmpty)
+                                      SelectableText(
+                                        '${_en ? 'Payment proof' : 'إثبات الدفع'}: $proofUrl',
+                                      ),
+                                    if (managerNote.isNotEmpty)
+                                      Text(
+                                          '${_en ? 'Manager note' : 'ملاحظة المدير'}: $managerNote'),
+                                    if (pendingReview || paymentReview)
+                                      const Divider(),
+                                    if (pendingReview)
+                                      Wrap(
+                                        spacing: 8,
+                                        children: [
+                                          FilledButton.icon(
+                                            onPressed: _loading
+                                                ? null
+                                                : () =>
+                                                    _reviewAdvertiserRequest(
+                                                        item, 'approve'),
+                                            icon: const Icon(Icons.check),
+                                            label: Text(
+                                                _en ? 'Approve' : 'موافقة'),
+                                          ),
+                                          OutlinedButton.icon(
+                                            onPressed: _loading
+                                                ? null
+                                                : () =>
+                                                    _reviewAdvertiserRequest(
+                                                        item, 'reject'),
+                                            icon: const Icon(Icons.close),
+                                            label: Text(_en ? 'Reject' : 'رفض'),
+                                          ),
+                                        ],
+                                      ),
+                                    if (paymentReview)
+                                      FilledButton.icon(
+                                        onPressed: _loading
+                                            ? null
+                                            : () =>
+                                                _confirmAdvertiserPayment(item),
+                                        icon: const Icon(Icons.payments),
+                                        label: Text(
+                                          _en
+                                              ? 'Confirm payment'
+                                              : 'تأكيد الدفع',
+                                        ),
+                                      ),
+                                  ],
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }
+                            );
+                          }
 
-                  if (_passengerSection) {
-                    final email = (item['email'] ?? '').toString().trim();
-                    final phone = (item['phone'] ?? '').toString().trim();
-                    final status = (item['status'] ?? '').toString().trim();
-                    final createdAt = (item['createdAt'] ?? '')
-                        .toString()
-                        .trim();
+                          if (_adsSection) {
+                            final company =
+                                (item['companyName'] ?? '').toString();
+                            final title = (item['title'] ?? '').toString();
+                            final mediaType =
+                                (item['mediaType'] ?? 'image').toString();
+                            final status = (item['status'] ?? '').toString();
+                            final mediaUrl =
+                                (item['mediaUrl'] ?? '').toString();
+                            final clickUrl =
+                                (item['clickUrl'] ?? '').toString();
+                            final enabled = item['enabled'] == true;
+                            return Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      company,
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.bold),
+                                    ),
+                                    if (title.isNotEmpty) Text(title),
+                                    Text(
+                                      '${_en ? 'Media' : 'الوسيط'}: $mediaType  •  '
+                                      '${_en ? 'Status' : 'الحالة'}: $status',
+                                    ),
+                                    Text(
+                                      '${_en ? 'Enabled' : 'مفعّل'}: '
+                                      '${enabled ? (_en ? 'Yes' : 'نعم') : (_en ? 'No' : 'لا')}',
+                                    ),
+                                    SelectableText(
+                                      '${_en ? 'Media URL' : 'رابط الوسيط'}: $mediaUrl',
+                                    ),
+                                    if (clickUrl.isNotEmpty)
+                                      SelectableText(
+                                        '${_en ? 'Click URL' : 'رابط النقر'}: $clickUrl',
+                                      ),
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.end,
+                                      children: [
+                                        TextButton.icon(
+                                          onPressed: _loading
+                                              ? null
+                                              : () => _editAd(item),
+                                          icon: const Icon(Icons.edit),
+                                          label: Text(_en ? 'Edit' : 'تعديل'),
+                                        ),
+                                        TextButton.icon(
+                                          onPressed: _loading
+                                              ? null
+                                              : () => _toggleAd(item),
+                                          icon: Icon(enabled
+                                              ? Icons.pause
+                                              : Icons.play_arrow),
+                                          label: Text(
+                                            enabled
+                                                ? (_en ? 'Disable' : 'إيقاف')
+                                                : (_en ? 'Enable' : 'تفعيل'),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          }
 
-                    return Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _name(item),
-                              style: const TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            if (phone.isNotEmpty)
-                              Text('${_en ? 'Phone' : 'الهاتف'}: $phone'),
-                            if (email.isNotEmpty)
-                              Text(
-                                '${_en ? 'Email' : 'البريد الإلكتروني'}: $email',
-                              ),
-                            if (status.isNotEmpty)
-                              Text('${_en ? 'Status' : 'الحالة'}: $status'),
-                            if (createdAt.isNotEmpty)
-                              Text(
-                                '${_en ? 'Registration date' : 'تاريخ التسجيل'}: $createdAt',
-                              ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }
+                          if (_tripSection) {
+                            final status =
+                                (item['status'] ?? '').toString().toLowerCase();
+                            final driverName =
+                                (item['driverName'] ?? '').toString().trim();
+                            final registration =
+                                (item['vehicleRegistration'] ?? '')
+                                    .toString()
+                                    .trim();
+                            final vehicleType =
+                                (item['vehicleType'] ?? '').toString().trim();
+                            final origin =
+                                (item['origin'] ?? '').toString().trim();
+                            final destination =
+                                (item['destination'] ?? '').toString().trim();
+                            final departureAt =
+                                (item['departureAt'] ?? '').toString().trim();
+                            final occupied = item['occupiedSeatNumbers'] is List
+                                ? (item['occupiedSeatNumbers'] as List).length
+                                : 0;
+                            final available = item['availableSeatNumbers']
+                                    is List
+                                ? (item['availableSeatNumbers'] as List).length
+                                : 0;
+                            final statusLabel = status == 'open'
+                                ? (_en ? 'Open' : 'مفتوحة')
+                                : status == 'scheduled'
+                                    ? (_en ? 'Scheduled' : 'مجدولة')
+                                    : status == 'started'
+                                        ? (_en ? 'Ongoing' : 'جارية')
+                                        : status == 'completed'
+                                            ? (_en ? 'Completed' : 'منجزة')
+                                            : status == 'cancelled'
+                                                ? (_en
+                                                    ? 'Stopped / cancelled'
+                                                    : 'موقوفة / ملغاة')
+                                                : status;
 
-                  if (_vehicleSection) {
-                    final status = item['status']?.toString() ?? '';
-                    final registration =
-                        (item['registrationNumber'] ??
-                                item['plateNumber'] ??
-                                item['registration'] ??
-                                '')
-                            .toString();
-                    final vehicleType =
-                        (item['vehicleType'] ?? item['type'] ?? '').toString();
-
-                    return Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              registration.isEmpty
-                                  ? (_en
-                                        ? 'Registration unavailable'
-                                        : 'الرقم المنجمي غير متوفر')
-                                  : registration,
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
+                            return Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${_en ? 'Trip' : 'رحلة'}: $id',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 16,
+                                      ),
+                                    ),
+                                    if (driverName.isNotEmpty)
+                                      Text(
+                                          '${_en ? 'Driver' : 'السائق'}: $driverName'),
+                                    Text(
+                                      '${_en ? 'Vehicle registration' : 'الرقم المنجمي'}: ${registration.isEmpty ? (_en ? 'Unavailable' : 'غير متوفر') : registration}',
+                                    ),
+                                    if (vehicleType.isNotEmpty)
+                                      Text(
+                                        '${_en ? 'Vehicle type' : 'نوع السيارة'}: $vehicleType',
+                                      ),
+                                    Text(
+                                      '${_en ? 'Route' : 'المسار'}: ${origin.isEmpty ? '—' : origin} → ${destination.isEmpty ? '—' : destination}',
+                                    ),
+                                    if (departureAt.isNotEmpty)
+                                      Text(
+                                        '${_en ? 'Departure' : 'موعد الانطلاق'}: $departureAt',
+                                      ),
+                                    Text(
+                                        '${_en ? 'Status' : 'الحالة'}: $statusLabel'),
+                                    Text(
+                                      '${_en ? 'Occupied seats' : 'المقاعد المشغولة'}: $occupied / 8',
+                                    ),
+                                    Text(
+                                      '${_en ? 'Available seats' : 'المقاعد المتاحة'}: $available / 8',
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                            if (vehicleType.isNotEmpty) Text(vehicleType),
-                            Text('${_en ? 'Status' : 'الحالة'}: $status'),
-                            if (status == 'pending')
-                              Row(
+                            );
+                          }
+
+                          if (_driverStopRequestsSection) {
+                            final reason =
+                                (item['reason'] ?? '').toString().trim();
+                            final createdAt =
+                                (item['createdAt'] ?? '').toString().trim();
+
+                            return Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      _name(item),
+                                      style: const TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    if (reason.isNotEmpty)
+                                      Text(
+                                          '${_en ? 'Reason' : 'السبب'}: $reason'),
+                                    if (createdAt.isNotEmpty)
+                                      Text(
+                                        '${_en ? 'Request date' : 'تاريخ الطلب'}: $createdAt',
+                                      ),
+                                    const SizedBox(height: 12),
+                                    SizedBox(
+                                      width: double.infinity,
+                                      child: FilledButton.icon(
+                                        onPressed: id.isEmpty
+                                            ? null
+                                            : () =>
+                                                _approveDriverStopRequest(item),
+                                        icon: const Icon(Icons.check_circle),
+                                        label: Text(
+                                          _en
+                                              ? 'Approve and execute'
+                                              : 'الموافقة والتنفيذ',
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          }
+
+                          if (_passengerSection) {
+                            final email =
+                                (item['email'] ?? '').toString().trim();
+                            final phone =
+                                (item['phone'] ?? '').toString().trim();
+                            final status =
+                                (item['status'] ?? '').toString().trim();
+                            final createdAt =
+                                (item['createdAt'] ?? '').toString().trim();
+
+                            return Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      _name(item),
+                                      style: const TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    if (phone.isNotEmpty)
+                                      Text(
+                                          '${_en ? 'Phone' : 'الهاتف'}: $phone'),
+                                    if (email.isNotEmpty)
+                                      Text(
+                                        '${_en ? 'Email' : 'البريد الإلكتروني'}: $email',
+                                      ),
+                                    if (status.isNotEmpty)
+                                      Text(
+                                          '${_en ? 'Status' : 'الحالة'}: $status'),
+                                    if (createdAt.isNotEmpty)
+                                      Text(
+                                        '${_en ? 'Registration date' : 'تاريخ التسجيل'}: $createdAt',
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          }
+
+                          if (_vehicleSection) {
+                            final status = item['status']?.toString() ?? '';
+                            final registration = (item['registrationNumber'] ??
+                                    item['plateNumber'] ??
+                                    item['registration'] ??
+                                    '')
+                                .toString();
+                            final vehicleType =
+                                (item['vehicleType'] ?? item['type'] ?? '')
+                                    .toString();
+
+                            return Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      registration.isEmpty
+                                          ? (_en
+                                              ? 'Registration unavailable'
+                                              : 'الرقم المنجمي غير متوفر')
+                                          : registration,
+                                      style: const TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    if (vehicleType.isNotEmpty)
+                                      Text(vehicleType),
+                                    Text(
+                                        '${_en ? 'Status' : 'الحالة'}: $status'),
+                                    if (status == 'pending')
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: FilledButton(
+                                              onPressed: id.isEmpty
+                                                  ? null
+                                                  : () => _vehicleAction(
+                                                      item, 'approve'),
+                                              child: Text(
+                                                  _en ? 'Approve' : 'موافقة'),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: OutlinedButton(
+                                              onPressed: id.isEmpty
+                                                  ? null
+                                                  : () => _vehicleAction(
+                                                      item, 'reject'),
+                                              child:
+                                                  Text(_en ? 'Reject' : 'رفض'),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    if (status == 'approved')
+                                      SizedBox(
+                                        width: double.infinity,
+                                        child: OutlinedButton.icon(
+                                          onPressed: id.isEmpty
+                                              ? null
+                                              : () => _vehicleAction(
+                                                  item, 'suspend'),
+                                          icon: const Icon(Icons.block),
+                                          label: Text(
+                                            _en
+                                                ? 'Suspend vehicle'
+                                                : 'تعليق السيارة',
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          }
+
+                          return Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Expanded(
-                                    child: FilledButton(
-                                      onPressed: id.isEmpty
-                                          ? null
-                                          : () =>
-                                                _vehicleAction(item, 'approve'),
-                                      child: Text(_en ? 'Approve' : 'موافقة'),
+                                  Text(
+                                    _name(item),
+                                    style: const TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.bold,
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: OutlinedButton(
-                                      onPressed: id.isEmpty
-                                          ? null
-                                          : () =>
-                                                _vehicleAction(item, 'reject'),
-                                      child: Text(_en ? 'Reject' : 'رفض'),
+                                  if ((item['email']?.toString() ?? '')
+                                      .isNotEmpty)
+                                    Text(item['email'].toString()),
+                                  if ((item['phone']?.toString() ?? '')
+                                      .isNotEmpty)
+                                    Text(item['phone'].toString()),
+                                  const SizedBox(height: 12),
+                                  if (_pending) ...[
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: FilledButton.icon(
+                                            onPressed: id.isEmpty
+                                                ? null
+                                                : () => _decide(item, true),
+                                            icon: const Icon(Icons.check),
+                                            label:
+                                                Text(_en ? 'Approve' : 'قبول'),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: OutlinedButton.icon(
+                                            onPressed: id.isEmpty
+                                                ? null
+                                                : () => _decide(item, false),
+                                            icon: const Icon(Icons.close),
+                                            label: Text(_en ? 'Reject' : 'رفض'),
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                  ),
+                                  ],
+                                  if (_driverStatus == 'approved')
+                                    SizedBox(
+                                      width: double.infinity,
+                                      child: OutlinedButton.icon(
+                                        onPressed: id.isEmpty
+                                            ? null
+                                            : () => _suspendDriver(item),
+                                        icon: const Icon(Icons.block),
+                                        label: Text(
+                                          _en
+                                              ? 'Suspend driver'
+                                              : 'تعليق اعتماد السائق',
+                                        ),
+                                      ),
+                                    ),
                                 ],
                               ),
-                            if (status == 'approved')
-                              SizedBox(
-                                width: double.infinity,
-                                child: OutlinedButton.icon(
-                                  onPressed: id.isEmpty
-                                      ? null
-                                      : () => _vehicleAction(item, 'suspend'),
-                                  icon: const Icon(Icons.block),
-                                  label: Text(
-                                    _en ? 'Suspend vehicle' : 'تعليق السيارة',
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }
-
-                  return Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _name(item),
-                            style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.bold,
                             ),
-                          ),
-                          if ((item['email']?.toString() ?? '').isNotEmpty)
-                            Text(item['email'].toString()),
-                          if ((item['phone']?.toString() ?? '').isNotEmpty)
-                            Text(item['phone'].toString()),
-                          const SizedBox(height: 12),
-                          if (_pending) ...[
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: FilledButton.icon(
-                                    onPressed: id.isEmpty
-                                        ? null
-                                        : () => _decide(item, true),
-                                    icon: const Icon(Icons.check),
-                                    label: Text(_en ? 'Approve' : 'قبول'),
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: OutlinedButton.icon(
-                                    onPressed: id.isEmpty
-                                        ? null
-                                        : () => _decide(item, false),
-                                    icon: const Icon(Icons.close),
-                                    label: Text(_en ? 'Reject' : 'رفض'),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                          if (_driverStatus == 'approved')
-                            SizedBox(
-                              width: double.infinity,
-                              child: OutlinedButton.icon(
-                                onPressed: id.isEmpty
-                                    ? null
-                                    : () => _suspendDriver(item),
-                                icon: const Icon(Icons.block),
-                                label: Text(
-                                  _en
-                                      ? 'Suspend driver'
-                                      : 'تعليق اعتماد السائق',
-                                ),
-                              ),
-                            ),
-                        ],
+                          );
+                        },
                       ),
                     ),
-                  );
-                },
-              ),
-            ),
     );
   }
 }
@@ -3887,7 +4197,6 @@ class _ActiveAdsBannerState extends State<ActiveAdsBanner> {
       debugPrint('Ads loading error: $e');
     }
 
-
     if (mounted) {
       setState(() => _loading = false);
     }
@@ -3899,8 +4208,7 @@ class _ActiveAdsBannerState extends State<ActiveAdsBanner> {
     if (link.isEmpty) return;
 
     final uri = Uri.tryParse(link);
-    if (uri == null ||
-        (uri.scheme != 'https' && uri.scheme != 'http')) {
+    if (uri == null || (uri.scheme != 'https' && uri.scheme != 'http')) {
       return;
     }
 
@@ -4018,8 +4326,7 @@ class _AdMedia extends StatefulWidget {
   State<_AdMedia> createState() => _AdMediaState();
 }
 
-class _AdMediaState extends State<_AdMedia>
-    with WidgetsBindingObserver {
+class _AdMediaState extends State<_AdMedia> with WidgetsBindingObserver {
   VideoPlayerController? _controller;
   bool _failed = false;
 
@@ -4134,6 +4441,388 @@ class _AdMediaState extends State<_AdMedia>
       child: AspectRatio(
         aspectRatio: controller.value.aspectRatio,
         child: VideoPlayer(controller),
+      ),
+    );
+  }
+}
+
+class CompanyPortalScreen extends StatefulWidget {
+  const CompanyPortalScreen({super.key});
+
+  @override
+  State<CompanyPortalScreen> createState() => _CompanyPortalScreenState();
+}
+
+class _CompanyPortalScreenState extends LocaleAwareState<CompanyPortalScreen> {
+  static const String _apiUrl =
+      'https://golden-louage-api-v542.dkhilislimhedi.workers.dev';
+
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _contactController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+
+  bool _loginMode = false;
+  bool _busy = false;
+  bool _success = false;
+  String? _message;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _contactController.dispose();
+    _phoneController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() {
+      _busy = true;
+      _message = null;
+      _success = false;
+    });
+
+    final en = appLocale.value.languageCode == 'en';
+
+    try {
+      final auth = FirebaseAuth.instance;
+      final email = _emailController.text.trim().toLowerCase();
+      final password = _passwordController.text;
+
+      if (_loginMode) {
+        final credential = await auth.signInWithEmailAndPassword(
+          email: email,
+          password: password,
+        );
+
+        final user = credential.user!;
+        final token = await user.getIdToken(true);
+
+        final response = await http.get(
+          Uri.parse('$_apiUrl/advertisers/me'),
+          headers: {'Authorization': 'Bearer $token'},
+        ).timeout(const Duration(seconds: 25));
+
+        final decoded = jsonDecode(response.body);
+
+        if (response.statusCode < 200 ||
+            response.statusCode >= 300 ||
+            decoded is! Map ||
+            decoded['success'] != true ||
+            decoded['advertiser'] is! Map ||
+            decoded['advertiser']['role'] != 'advertiser') {
+          throw Exception(
+            decoded is Map
+                ? decoded['error'] ??
+                    (en
+                        ? 'Advertiser account verification failed.'
+                        : 'تعذر التحقق من حساب المعلن.')
+                : (en
+                    ? 'Invalid server response.'
+                    : 'استجابة غير صالحة من الخادم.'),
+          );
+        }
+
+        if (!mounted) return;
+        setState(() {
+          _success = true;
+          _message = en ? 'Login successful.' : 'تم تسجيل الدخول بنجاح.';
+        });
+      } else {
+        final currentUser = auth.currentUser;
+        User user;
+
+        if (currentUser != null) {
+          if (currentUser.email?.toLowerCase() != email) {
+            throw Exception(
+              en
+                  ? 'Another account is signed in. Please sign out first.'
+                  : 'يوجد حساب آخر مفتوح. سجّل الخروج منه أولاً.',
+            );
+          }
+          user = currentUser;
+        } else {
+          final credential = await auth.createUserWithEmailAndPassword(
+            email: email,
+            password: password,
+          );
+          user = credential.user!;
+        }
+
+        final token = await user.getIdToken(true);
+
+        final response = await http
+            .post(
+              Uri.parse('$_apiUrl/advertisers/profile'),
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer $token',
+              },
+              body: jsonEncode({
+                'advertiserName': _nameController.text.trim(),
+                'contactPerson': _contactController.text.trim(),
+                'phone': _phoneController.text.trim(),
+              }),
+            )
+            .timeout(const Duration(seconds: 25));
+
+        final decoded = jsonDecode(response.body);
+
+        if (response.statusCode < 200 ||
+            response.statusCode >= 300 ||
+            decoded is! Map ||
+            decoded['success'] != true) {
+          throw Exception(
+            decoded is Map
+                ? decoded['error'] ??
+                    (en
+                        ? 'Could not create advertiser profile.'
+                        : 'تعذر إنشاء ملف المعلن.')
+                : (en
+                    ? 'Invalid server response.'
+                    : 'استجابة غير صالحة من الخادم.'),
+          );
+        }
+
+        if (!mounted) return;
+        setState(() {
+          _success = true;
+          _message = en
+              ? 'Your advertiser account has been created successfully.'
+              : 'تم إنشاء حساب المعلن بنجاح.';
+        });
+      }
+    } on FirebaseAuthException catch (e) {
+      String message;
+
+      switch (e.code) {
+        case 'email-already-in-use':
+          message = en
+              ? 'This email address is already registered.'
+              : 'هذا البريد الإلكتروني مسجل من قبل.';
+          break;
+        case 'invalid-email':
+          message = en
+              ? 'The email address is invalid.'
+              : 'البريد الإلكتروني غير صحيح.';
+          break;
+        case 'weak-password':
+          message = en
+              ? 'Password is too weak. Use at least 6 characters.'
+              : 'كلمة المرور ضعيفة. استعمل 6 أحرف على الأقل.';
+          break;
+        case 'user-not-found':
+        case 'wrong-password':
+        case 'invalid-credential':
+          message = en
+              ? 'Incorrect email address or password.'
+              : 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+          break;
+        case 'network-request-failed':
+          message = en
+              ? 'Check your internet connection and try again.'
+              : 'تحقق من اتصال الإنترنت وحاول مجدداً.';
+          break;
+        default:
+          message = en
+              ? 'Could not complete the operation: ${e.message ?? e.code}'
+              : 'تعذر إتمام العملية: ${e.message ?? e.code}';
+      }
+
+      if (mounted) {
+        setState(() {
+          _success = false;
+          _message = message;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _success = false;
+          _message = en ? 'Error: $e' : 'حدث خطأ: $e';
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final en = appLocale.value.languageCode == 'en';
+
+    return Directionality(
+      textDirection: en ? TextDirection.ltr : TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(en ? 'For Advertising' : 'للإشهار'),
+          backgroundColor: const Color(0xFF173B32),
+          foregroundColor: Colors.white,
+          actions: [languageSwitch()],
+        ),
+        body: ListView(
+          padding: const EdgeInsets.all(22),
+          children: [
+            const Icon(
+              Icons.campaign,
+              size: 75,
+              color: Color(0xFFDAA520),
+            ),
+            const SizedBox(height: 15),
+            Text(
+              _loginMode
+                  ? (en ? 'Log In' : 'تسجيل الدخول')
+                  : (en ? 'Create Advertiser Account' : 'إنشاء حساب معلن'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 23,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF173B32),
+              ),
+            ),
+            const SizedBox(height: 22),
+            Form(
+              key: _formKey,
+              child: Column(
+                children: [
+                  if (!_loginMode) ...[
+                    TextFormField(
+                      controller: _nameController,
+                      decoration: InputDecoration(
+                        labelText: en ? 'Advertiser Name' : 'اسم المعلن',
+                        prefixIcon: const Icon(Icons.person),
+                        border: const OutlineInputBorder(),
+                      ),
+                      validator: (v) => v == null || v.trim().isEmpty
+                          ? (en ? 'Enter advertiser name' : 'أدخل اسم المعلن')
+                          : null,
+                    ),
+                    const SizedBox(height: 15),
+                    TextFormField(
+                      controller: _contactController,
+                      decoration: InputDecoration(
+                        labelText: en
+                            ? 'Contact Person (Optional)'
+                            : 'الشخص المسؤول (اختياري)',
+                        prefixIcon: const Icon(Icons.badge),
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 15),
+                    TextFormField(
+                      controller: _phoneController,
+                      textDirection: TextDirection.ltr,
+                      textAlign: TextAlign.left,
+                      keyboardType: TextInputType.phone,
+                      decoration: InputDecoration(
+                        labelText: en ? 'Phone Number' : 'رقم الهاتف',
+                        prefixIcon: const Icon(Icons.phone),
+                        border: const OutlineInputBorder(),
+                      ),
+                      validator: (v) => v == null || v.trim().isEmpty
+                          ? (en ? 'Enter phone number' : 'أدخل رقم الهاتف')
+                          : null,
+                    ),
+                    const SizedBox(height: 15),
+                  ],
+                  TextFormField(
+                    controller: _emailController,
+                    textDirection: TextDirection.ltr,
+                    textAlign: TextAlign.left,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: InputDecoration(
+                      labelText: en ? 'Email Address' : 'البريد الإلكتروني',
+                      prefixIcon: const Icon(Icons.email),
+                      border: const OutlineInputBorder(),
+                    ),
+                    validator: (v) => v == null || !v.contains('@')
+                        ? (en
+                            ? 'Enter a valid email address'
+                            : 'أدخل بريداً إلكترونياً صحيحاً')
+                        : null,
+                  ),
+                  const SizedBox(height: 15),
+                  TextFormField(
+                    controller: _passwordController,
+                    textDirection: TextDirection.ltr,
+                    textAlign: TextAlign.left,
+                    obscureText: true,
+                    decoration: InputDecoration(
+                      labelText: en ? 'Password' : 'كلمة المرور',
+                      prefixIcon: const Icon(Icons.lock),
+                      border: const OutlineInputBorder(),
+                    ),
+                    validator: (v) => v == null || v.length < 6
+                        ? (en
+                            ? 'Password must be at least 6 characters'
+                            : 'كلمة المرور يجب أن تكون 6 أحرف على الأقل')
+                        : null,
+                  ),
+                  const SizedBox(height: 22),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: ElevatedButton(
+                      onPressed: _busy ? null : _submit,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF173B32),
+                        foregroundColor: Colors.white,
+                      ),
+                      child: _busy
+                          ? const CircularProgressIndicator(
+                              color: Colors.white,
+                            )
+                          : Text(
+                              _loginMode
+                                  ? (en ? 'Log In' : 'دخول')
+                                  : (en ? 'Create Account' : 'إنشاء الحساب'),
+                              style: const TextStyle(fontSize: 17),
+                            ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (_message != null) ...[
+              const SizedBox(height: 18),
+              Text(
+                _message!,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: _success ? Colors.green : Colors.red,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+            const SizedBox(height: 15),
+            TextButton(
+              onPressed: _busy
+                  ? null
+                  : () {
+                      setState(() {
+                        _loginMode = !_loginMode;
+                        _message = null;
+                        _success = false;
+                      });
+                    },
+              child: Text(
+                _loginMode
+                    ? (en
+                        ? 'Don’t have an account? Create one'
+                        : 'ليس لديك حساب؟ أنشئ حساباً جديداً')
+                    : (en
+                        ? 'Already have an account? Log in'
+                        : 'لديك حساب بالفعل؟ سجل الدخول'),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
