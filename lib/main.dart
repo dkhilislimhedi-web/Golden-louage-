@@ -4446,6 +4446,17 @@ class _AdMediaState extends State<_AdMedia> with WidgetsBindingObserver {
   }
 }
 
+Future<FirebaseAuth> getAdvertiserAuth() async {
+  final app = Firebase.apps.any((item) => item.name == 'advertiser')
+      ? Firebase.app('advertiser')
+      : await Firebase.initializeApp(
+          name: 'advertiser',
+          options: DefaultFirebaseOptions.android,
+        );
+
+  return FirebaseAuth.instanceFor(app: app);
+}
+
 class CompanyPortalScreen extends StatefulWidget {
   const CompanyPortalScreen({super.key});
 
@@ -4491,7 +4502,7 @@ class _CompanyPortalScreenState extends LocaleAwareState<CompanyPortalScreen> {
     final en = appLocale.value.languageCode == 'en';
 
     try {
-      final auth = FirebaseAuth.instance;
+      final auth = await getAdvertiserAuth();
       final email = _emailController.text.trim().toLowerCase();
       final password = _passwordController.text;
 
@@ -4538,16 +4549,13 @@ class _CompanyPortalScreenState extends LocaleAwareState<CompanyPortalScreen> {
         final currentUser = auth.currentUser;
         User user;
 
-        if (currentUser != null) {
-          if (currentUser.email?.toLowerCase() != email) {
-            throw Exception(
-              en
-                  ? 'Another account is signed in. Please sign out first.'
-                  : 'يوجد حساب آخر مفتوح. سجّل الخروج منه أولاً.',
-            );
-          }
+        if (currentUser != null && currentUser.email?.toLowerCase() == email) {
           user = currentUser;
         } else {
+          if (currentUser != null) {
+            await auth.signOut();
+          }
+
           final credential = await auth.createUserWithEmailAndPassword(
             email: email,
             password: password,
