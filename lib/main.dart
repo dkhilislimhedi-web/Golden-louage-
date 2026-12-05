@@ -2588,6 +2588,11 @@ class _AdminDashboardScreenState
     _AdminSectionItem('إدارة الإعلانات', 'Advertisements', Icons.campaign),
     _AdminSectionItem(
         'طلبات الإشهار', 'Advertising Requests', Icons.assignment),
+    _AdminSectionItem(
+        'إعدادات الدفع للإشهار',
+        'Advertising Payment Settings',
+        Icons.account_balance,
+    ),
   ];
 
   @override
@@ -2632,7 +2637,11 @@ class _AdminDashboardScreenState
                   context,
                   MaterialPageRoute(
                     builder: (_) =>
-                        AdminSectionScreen(title: en ? section.en : section.ar),
+                                          section.en == 'Advertising Payment Settings'
+                                              ? const AdminAdvertisingPaymentSettingsScreen()
+                                              : AdminSectionScreen(
+                                                  title: en ? section.en : section.ar,
+                                                ),
                   ),
                 );
               },
@@ -2662,6 +2671,234 @@ class _AdminDashboardScreenState
           );
         },
       ),
+    );
+  }
+}
+
+
+class AdminAdvertisingPaymentSettingsScreen extends StatefulWidget {
+  const AdminAdvertisingPaymentSettingsScreen({super.key});
+
+  @override
+  State<AdminAdvertisingPaymentSettingsScreen> createState() =>
+      _AdminAdvertisingPaymentSettingsScreenState();
+}
+
+class _AdminAdvertisingPaymentSettingsScreenState
+    extends LocaleAwareState<AdminAdvertisingPaymentSettingsScreen> {
+  static const String _apiUrl =
+      'https://golden-louage-api-v542.dkhilislimhedi.workers.dev';
+
+  bool get _en => appLocale.value.languageCode == 'en';
+
+  final _accountName = TextEditingController();
+  final _bankName = TextEditingController();
+  final _rib = TextEditingController();
+  final _iban = TextEditingController();
+  final _instructions = TextEditingController();
+
+  bool _loading = true;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSettings();
+  }
+
+  @override
+  void dispose() {
+    _accountName.dispose();
+    _bankName.dispose();
+    _rib.dispose();
+    _iban.dispose();
+    _instructions.dispose();
+    super.dispose();
+  }
+
+  Future<Map<String, dynamic>> _request(
+    String method, [
+    Map<String, dynamic> payload = const {},
+  ]) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      throw Exception(_en ? 'Please sign in again.' : 'يرجى تسجيل الدخول مجدداً.');
+    }
+
+    final token = await user.getIdToken(true);
+    if (token == null || token.isEmpty) {
+      throw Exception(_en ? 'Login token unavailable.' : 'تعذر الحصول على رمز الدخول.');
+    }
+
+    final uri = Uri.parse('$_apiUrl/admin/advertising-payment-settings');
+    final headers = {
+      'Authorization': 'Bearer $token',
+      'Content-Type': 'application/json',
+    };
+
+    final response = method == 'GET'
+        ? await http.get(uri, headers: headers).timeout(
+              const Duration(seconds: 25),
+            )
+        : await http.patch(
+            uri,
+            headers: headers,
+            body: jsonEncode(payload),
+          ).timeout(const Duration(seconds: 25));
+
+    final data = jsonDecode(response.body);
+    if (data is! Map ||
+        data['success'] != true ||
+        response.statusCode < 200 ||
+        response.statusCode >= 300) {
+      throw Exception(
+        data is Map
+            ? data['error']?.toString() ??
+                (_en ? 'Request failed.' : 'فشل الطلب.')
+            : (_en ? 'Invalid server response.' : 'استجابة الخادم غير صالحة.'),
+      );
+    }
+    return Map<String, dynamic>.from(data);
+  }
+
+  Future<void> _loadSettings() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+
+    try {
+      final data = await _request('GET');
+      final raw = data['settings'];
+      if (raw is! Map) {
+        throw Exception(_en ? 'Invalid settings.' : 'بيانات الإعدادات غير صالحة.');
+      }
+      final settings = Map<String, dynamic>.from(raw);
+
+      _accountName.text = (settings['accountName'] ?? '').toString();
+      _bankName.text = (settings['bankName'] ?? '').toString();
+      _rib.text = (settings['rib'] ?? '').toString();
+      _iban.text = (settings['iban'] ?? '').toString();
+      _instructions.text = (settings['instructions'] ?? '').toString();
+
+      if (!mounted) return;
+      setState(() => _loading = false);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString().replaceFirst('Exception: ', '');
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _saveSettings() async {
+    setState(() => _saving = true);
+    try {
+      await _request('PATCH', {
+        'accountName': _accountName.text.trim(),
+        'bankName': _bankName.text.trim(),
+        'rib': _rib.text.trim(),
+        'iban': _iban.text.trim(),
+        'instructions': _instructions.text.trim(),
+      });
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_en ? 'Payment settings saved.' : 'تم حفظ بيانات الدفع.'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Widget _field(
+    TextEditingController controller,
+    String label, {
+    int maxLines = 1,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: TextField(
+        controller: controller,
+        maxLines: maxLines,
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+          alignLabelWithHint: maxLines > 1,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_en ? 'Advertising Payment Settings' : 'إعدادات الدفع للإشهار'),
+        actions: [languageSwitch()],
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(_error!, textAlign: TextAlign.center),
+                        const SizedBox(height: 12),
+                        FilledButton(
+                          onPressed: _loadSettings,
+                          child: Text(_en ? 'Retry' : 'إعادة المحاولة'),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    Text(
+                      _en
+                          ? 'These details will be shown to advertisers after their requests are approved.'
+                          : 'ستظهر هذه البيانات للمعلنين بعد الموافقة على طلباتهم.',
+                    ),
+                    const SizedBox(height: 20),
+                    _field(_accountName, _en ? 'Account holder name' : 'اسم صاحب الحساب'),
+                    _field(_bankName, _en ? 'Bank name' : 'اسم البنك'),
+                    _field(_rib, 'RIB'),
+                    _field(_iban, 'IBAN'),
+                    _field(
+                      _instructions,
+                      _en ? 'Transfer instructions' : 'تعليمات التحويل',
+                      maxLines: 4,
+                    ),
+                    const SizedBox(height: 8),
+                    FilledButton.icon(
+                      onPressed: _saving ? null : _saveSettings,
+                      icon: _saving
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.save),
+                      label: Text(_en ? 'Save settings' : 'حفظ الإعدادات'),
+                    ),
+                  ],
+                ),
     );
   }
 }
@@ -3265,6 +3502,58 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
     }
   }
 
+
+  Future<void> _publishAdvertiserRequest(Map item) async {
+    final id = _id(item);
+    if (id.isEmpty) return;
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(_en ? 'Publish advertisement?' : 'نشر الإعلان؟'),
+        content: Text(
+          _en
+              ? 'The advertisement will become active.'
+              : 'سيتم تفعيل الإعلان وبدء مدة حملته.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(_en ? 'Cancel' : 'إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(_en ? 'Publish' : 'نشر'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    try {
+      await _request(
+        'POST',
+        '/admin/advertiser-requests/${Uri.encodeComponent(id)}/publish',
+        payload: {},
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_en ? 'Advertisement published.' : 'تم نشر الإعلان.'),
+        ),
+      );
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+        ),
+      );
+    }
+  }
+
   Future<void> _confirmAdvertiserPayment(Map item) async {
     final id = _id(item);
     if (id.isEmpty) return;
@@ -3738,6 +4027,17 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
                                           ),
                                         ],
                                       ),
+                                    if (status == 'ready_to_publish' &&
+                                        paymentStatus == 'confirmed')
+                                      FilledButton.icon(
+                                        onPressed: _loading
+                                            ? null
+                                            : () => _publishAdvertiserRequest(item),
+                                        icon: const Icon(Icons.publish),
+                                        label: Text(
+                                          _en ? 'Publish advertisement' : 'نشر الإعلان',
+                                        ),
+                                      ),
                                     if (paymentReview)
                                       FilledButton.icon(
                                         onPressed: _loading
@@ -4159,18 +4459,58 @@ class ActiveAdsBanner extends StatefulWidget {
   State<ActiveAdsBanner> createState() => _ActiveAdsBannerState();
 }
 
-class _ActiveAdsBannerState extends State<ActiveAdsBanner> {
+class _ActiveAdsBannerState extends State<ActiveAdsBanner>
+    with WidgetsBindingObserver {
   static const String _apiUrl =
       'https://golden-louage-api-v542.dkhilislimhedi.workers.dev';
 
   List<Map<String, dynamic>> _ads = [];
   bool _loading = true;
   int _activeIndex = 0;
+  final PageController _pageController = PageController();
+  Timer? _rotationTimer;
+  bool _appResumed = true;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadAds();
+  }
+
+  void _scheduleRotation() {
+    _rotationTimer?.cancel();
+    if (_appResumed == false || mounted == false || _ads.length < 2) return;
+
+    final ad = _ads[_activeIndex];
+    final value = int.tryParse(ad['displayDuration']?.toString() ?? '') ?? 10;
+    final amount = value < 1 ? 1 : value;
+    final unit = ad['displayUnit']?.toString() ?? 'seconds';
+    final duration = unit == 'minutes'
+        ? Duration(minutes: amount)
+        : Duration(seconds: amount);
+
+    _rotationTimer = Timer(duration, () {
+      if (mounted == false ||
+          _appResumed == false ||
+          _pageController.hasClients == false) return;
+      final next = (_activeIndex + 1) % _ads.length;
+      _pageController.animateToPage(
+        next,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeInOut,
+      );
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _appResumed = state == AppLifecycleState.resumed;
+    if (_appResumed) {
+      _scheduleRotation();
+    } else {
+      _rotationTimer?.cancel();
+    }
   }
 
   Future<void> _loadAds() async {
@@ -4188,8 +4528,10 @@ class _ActiveAdsBannerState extends State<ActiveAdsBanner> {
               .whereType<Map>()
               .map((item) => Map<String, dynamic>.from(item))
               .where((ad) =>
-                  (ad['mediaUrl']?.toString() ?? '').startsWith('https://') &&
-                  ['image', 'video'].contains(ad['mediaType']))
+                  ad['mediaType'] == 'text' ||
+                  (['image', 'video'].contains(ad['mediaType']) &&
+                      (ad['mediaUrl']?.toString() ?? '')
+                          .startsWith('https://')))
               .toList();
         }
       }
@@ -4199,6 +4541,7 @@ class _ActiveAdsBannerState extends State<ActiveAdsBanner> {
 
     if (mounted) {
       setState(() => _loading = false);
+      _scheduleRotation();
     }
   }
 
@@ -4220,6 +4563,14 @@ class _ActiveAdsBannerState extends State<ActiveAdsBanner> {
   }
 
   @override
+  void dispose() {
+    _rotationTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     if (_loading || _ads.isEmpty) {
       return const SizedBox.shrink();
@@ -4231,9 +4582,11 @@ class _ActiveAdsBannerState extends State<ActiveAdsBanner> {
         SizedBox(
           height: 190,
           child: PageView.builder(
+            controller: _pageController,
             itemCount: _ads.length,
             onPageChanged: (index) {
               setState(() => _activeIndex = index);
+              _scheduleRotation();
             },
             itemBuilder: (context, index) {
               final ad = _ads[index];
@@ -4250,12 +4603,48 @@ class _ActiveAdsBannerState extends State<ActiveAdsBanner> {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      _AdMedia(
-                        key: ValueKey('${ad['id']}_${ad['mediaUrl']}'),
-                        mediaUrl: ad['mediaUrl'].toString(),
-                        isVideo: ad['mediaType'] == 'video',
-                        active: index == _activeIndex,
-                      ),
+                      if (ad['mediaType'] == 'text')
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(20),
+                          color: Theme.of(context).colorScheme.primaryContainer,
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                ad['title']?.toString() ?? '',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onPrimaryContainer,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                ad['description']?.toString() ?? '',
+                                textAlign: TextAlign.center,
+                                maxLines: 4,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onPrimaryContainer,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      else
+                        _AdMedia(
+                          key: ValueKey('${ad['id']}_${ad['mediaUrl']}'),
+                          mediaUrl: ad['mediaUrl'].toString(),
+                          isVideo: ad['mediaType'] == 'video',
+                          active: index == _activeIndex,
+                        ),
                       Positioned(
                         right: 8,
                         bottom: 8,
@@ -4541,10 +4930,12 @@ class _CompanyPortalScreenState extends LocaleAwareState<CompanyPortalScreen> {
         }
 
         if (!mounted) return;
-        setState(() {
-          _success = true;
-          _message = en ? 'Login successful.' : 'تم تسجيل الدخول بنجاح.';
-        });
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => AdvertiserDashboardScreen(auth: auth),
+          ),
+        );
       } else {
         final currentUser = auth.currentUser;
         User user;
@@ -4828,6 +5219,682 @@ class _CompanyPortalScreenState extends LocaleAwareState<CompanyPortalScreen> {
                         ? 'Already have an account? Log in'
                         : 'لديك حساب بالفعل؟ سجل الدخول'),
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class AdvertiserDashboardScreen extends StatefulWidget {
+  final FirebaseAuth auth;
+
+  const AdvertiserDashboardScreen({
+    super.key,
+    required this.auth,
+  });
+
+  @override
+  State<AdvertiserDashboardScreen> createState() =>
+      _AdvertiserDashboardScreenState();
+}
+
+class _AdvertiserDashboardScreenState extends State<AdvertiserDashboardScreen> {
+  static const String _apiUrl =
+      'https://golden-louage-api-v542.dkhilislimhedi.workers.dev';
+
+  List<Map<String, dynamic>> _requests = [];
+  bool _busy = false;
+  String? _error;
+
+  bool get _en => appLocale.value.languageCode == 'en';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRequests();
+  }
+
+  Future<void> _loadRequests() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+
+    try {
+      final user = widget.auth.currentUser;
+      if (user == null) {
+        throw Exception('Please log in again.');
+      }
+
+      final token = await user.getIdToken(true);
+      final response = await http.get(
+        Uri.parse('$_apiUrl/advertisers/requests'),
+        headers: {'Authorization': 'Bearer $token'},
+      ).timeout(const Duration(seconds: 25));
+
+      final data = jsonDecode(response.body);
+      if (response.statusCode < 200 ||
+          response.statusCode >= 300 ||
+          data is! Map ||
+          data['success'] != true) {
+        throw Exception(
+          data is Map ? data['error'] ?? 'Request failed' : 'Invalid response',
+        );
+      }
+
+      final items = data['requests'];
+      if (!mounted) return;
+
+      setState(() {
+        _requests = items is List
+            ? items
+                .whereType<Map>()
+                .map(
+                  (item) => Map<String, dynamic>.from(item),
+                )
+                .toList()
+            : [];
+      });
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  String _status(String value) {
+    if (_en) return value.replaceAll('_', ' ');
+    switch (value) {
+      case 'pending_review':
+        return 'قيد مراجعة المدير';
+      case 'awaiting_payment':
+        return 'في انتظار الدفع';
+      case 'payment_review':
+        return 'الدفع قيد المراجعة';
+      case 'ready_to_publish':
+        return 'جاهز للنشر';
+      case 'published':
+        return 'تم النشر';
+      case 'rejected':
+        return 'مرفوض';
+      default:
+        return value;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_en ? 'Advertiser Dashboard' : 'لوحة المعلن'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.add),
+            tooltip: _en
+                ? 'New advertising request'
+                : '\\u0637\\u0644\\u0628 \\u0625\\u0634\\u0647\\u0627\\u0631 \\u062c\\u062f\\u064a\\u062f',
+            onPressed: () async {
+              final created = await Navigator.push<bool>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => AdvertiserRequestForm(auth: widget.auth),
+                ),
+              );
+              if (created == true) _loadRequests();
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: _busy ? null : _loadRequests,
+          ),
+          IconButton(
+            icon: const Icon(Icons.logout),
+            onPressed: () async {
+              await widget.auth.signOut();
+              if (mounted) Navigator.pop(context);
+            },
+          ),
+        ],
+      ),
+      body: _busy && _requests.isEmpty
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? Center(child: Text(_error!))
+              : _requests.isEmpty
+                  ? Center(
+                      child: Text(
+                        _en
+                            ? 'No advertising requests yet.'
+                            : 'لا توجد طلبات إشهار حالياً.',
+                      ),
+                    )
+                  : RefreshIndicator(
+                      onRefresh: _loadRequests,
+                      child: ListView.builder(
+                        padding: const EdgeInsets.all(12),
+                        itemCount: _requests.length,
+                        itemBuilder: (context, index) {
+                          final item = _requests[index];
+                          final title = item['title']?.toString() ?? '';
+                          final status = item['status']?.toString() ?? '';
+                          final bank = item['bankDetails'] is Map
+                              ? Map<String, dynamic>.from(item['bankDetails'])
+                              : <String, dynamic>{};
+                          final requestId = item['id']?.toString() ?? '';
+                          final canPay = status == 'awaiting_payment';
+                          final hasBank = canPay &&
+                              bank.values
+                                  .any((v) => v.toString().trim().isNotEmpty);
+
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 12),
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  ListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    title: Text(title),
+                                    subtitle: Text(_status(status)),
+                                    trailing: const Icon(Icons.campaign),
+                                  ),
+                                  if (status == 'payment_review')
+                                    Text(_en
+                                        ? 'Your payment is being reviewed.'
+                                        : 'تم إرسال التحويل وهو الآن قيد مراجعة المدير.'),
+                                  if (status == 'ready_to_publish')
+                                    Text(_en
+                                        ? 'Payment confirmed. Your ad is ready to publish.'
+                                        : 'تم تأكيد الدفع. إعلانك جاهز للنشر.'),
+                                  if (status == 'published')
+                                    Text(_en
+                                        ? 'Your advertisement has been published.'
+                                        : 'تم نشر إعلانك.'),
+                                  if (status == 'rejected')
+                                    Text(
+                                      (item['managerNote'] ?? '')
+                                              .toString()
+                                              .isNotEmpty
+                                          ? item['managerNote'].toString()
+                                          : (_en
+                                              ? 'Request rejected.'
+                                              : 'تم رفض الطلب.'),
+                                    ),
+                                  if (hasBank) ...[
+                                    const Divider(),
+                                    Text(
+                                      _en
+                                          ? 'Bank transfer details'
+                                          : 'بيانات التحويل البنكي',
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.bold),
+                                    ),
+                                    if ((bank['accountName'] ?? '')
+                                        .toString()
+                                        .isNotEmpty)
+                                      _bankLine(
+                                          _en
+                                              ? 'Account name'
+                                              : 'اسم صاحب الحساب',
+                                          bank['accountName'].toString()),
+                                    if ((bank['bankName'] ?? '')
+                                        .toString()
+                                        .isNotEmpty)
+                                      _bankLine(_en ? 'Bank' : 'البنك',
+                                          bank['bankName'].toString()),
+                                    if ((bank['rib'] ?? '')
+                                        .toString()
+                                        .isNotEmpty)
+                                      _bankLine('RIB', bank['rib'].toString()),
+                                    if ((bank['iban'] ?? '')
+                                        .toString()
+                                        .isNotEmpty)
+                                      _bankLine(
+                                          'IBAN', bank['iban'].toString()),
+                                    if ((bank['instructions'] ?? '')
+                                        .toString()
+                                        .isNotEmpty)
+                                      _bankLine(
+                                          _en ? 'Instructions' : 'تعليمات',
+                                          bank['instructions'].toString()),
+                                    const SizedBox(height: 12),
+                                    if (requestId.isNotEmpty)
+                                      AdvertiserPaymentForm(
+                                        auth: widget.auth,
+                                        requestId: requestId,
+                                        onSubmitted: _loadRequests,
+                                      ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+    );
+  }
+}
+
+Widget _bankLine(String label, String value) {
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 3),
+    child: SelectableText('$label: $value'),
+  );
+}
+
+class AdvertiserPaymentForm extends StatefulWidget {
+  final FirebaseAuth auth;
+  final String requestId;
+  final VoidCallback onSubmitted;
+
+  const AdvertiserPaymentForm({
+    super.key,
+    required this.auth,
+    required this.requestId,
+    required this.onSubmitted,
+  });
+
+  @override
+  State<AdvertiserPaymentForm> createState() => _AdvertiserPaymentFormState();
+}
+
+class _AdvertiserPaymentFormState extends State<AdvertiserPaymentForm> {
+  static const String _apiUrl =
+      'https://golden-louage-api-v542.dkhilislimhedi.workers.dev';
+
+  final _formKey = GlobalKey<FormState>();
+  final _reference = TextEditingController();
+  final _note = TextEditingController();
+  final _proof = TextEditingController();
+  bool _busy = false;
+
+  bool get _en => appLocale.value.languageCode == 'en';
+
+  @override
+  void dispose() {
+    _reference.dispose();
+    _note.dispose();
+    _proof.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _busy = true);
+    try {
+      final user = widget.auth.currentUser;
+      if (user == null) throw Exception('Please log in again.');
+      final token = await user.getIdToken(true);
+      final response = await http
+          .post(
+            Uri.parse(
+                '$_apiUrl/advertisers/requests/${widget.requestId}/payment'),
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode({
+              'paymentReference': _reference.text.trim(),
+              'transferNote': _note.text.trim(),
+              'proofUrl': _proof.text.trim(),
+            }),
+          )
+          .timeout(const Duration(seconds: 25));
+
+      final data = jsonDecode(response.body);
+      if (response.statusCode < 200 ||
+          response.statusCode >= 300 ||
+          data is! Map ||
+          data['success'] != true) {
+        throw Exception(
+          data is Map
+              ? data['error'] ?? 'Payment submission failed'
+              : 'Invalid response',
+        );
+      }
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+            content: Text(_en
+                ? 'Transfer details submitted successfully.'
+                : 'تم إرسال بيانات التحويل بنجاح.')),
+      );
+      widget.onSubmitted();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString())),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Form(
+      key: _formKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            _en ? 'Confirm your bank transfer' : 'تأكيد التحويل البنكي',
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          TextFormField(
+            controller: _reference,
+            decoration: InputDecoration(
+              labelText: _en ? 'Transfer reference *' : 'مرجع التحويل *',
+              border: const OutlineInputBorder(),
+            ),
+            validator: (v) => (v ?? '').trim().isEmpty
+                ? (_en ? 'Required field' : 'هذا الحقل إجباري')
+                : null,
+          ),
+          const SizedBox(height: 8),
+          TextFormField(
+            controller: _note,
+            maxLines: 2,
+            decoration: InputDecoration(
+              labelText:
+                  _en ? 'Transfer note (optional)' : 'ملاحظة التحويل (اختياري)',
+              border: const OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextFormField(
+            controller: _proof,
+            keyboardType: TextInputType.url,
+            decoration: InputDecoration(
+              labelText: _en
+                  ? 'Proof HTTPS link (optional)'
+                  : 'رابط إثبات HTTPS (اختياري)',
+              border: const OutlineInputBorder(),
+            ),
+            validator: (v) {
+              final value = (v ?? '').trim();
+              if (value.isEmpty) return null;
+              final uri = Uri.tryParse(value);
+              if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+                return _en
+                    ? 'Enter a valid HTTPS link'
+                    : 'أدخل رابط HTTPS صحيحاً';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 10),
+          ElevatedButton(
+            onPressed: _busy ? null : _submit,
+            child: _busy
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(
+                    _en ? 'Submit transfer details' : 'إرسال بيانات التحويل'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class AdvertiserRequestForm extends StatefulWidget {
+  final FirebaseAuth auth;
+
+  const AdvertiserRequestForm({super.key, required this.auth});
+
+  @override
+  State<AdvertiserRequestForm> createState() => _AdvertiserRequestFormState();
+}
+
+class _AdvertiserRequestFormState extends State<AdvertiserRequestForm> {
+  static const String api =
+      'https://golden-louage-api-v542.dkhilislimhedi.workers.dev';
+
+  final _form = GlobalKey<FormState>();
+  final _title = TextEditingController();
+  final _description = TextEditingController();
+  final _media = TextEditingController();
+  final _campaign = TextEditingController(text: '30');
+  final _display = TextEditingController(text: '10');
+
+  String _campaignUnit = 'days';
+  String _displayUnit = 'seconds';
+  String _mediaType = 'image';
+  bool _busy = false;
+
+  bool get _en => appLocale.value.languageCode == 'en';
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _description.dispose();
+    _media.dispose();
+    _campaign.dispose();
+    _display.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_form.currentState!.validate()) return;
+
+    setState(() => _busy = true);
+    try {
+      final user = widget.auth.currentUser;
+      if (user == null) throw Exception('Login required');
+
+      final token = await user.getIdToken(true);
+      final response = await http
+          .post(
+            Uri.parse('$api/advertisers/requests'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode({
+              'title': _title.text.trim(),
+              'description': _description.text.trim(),
+              'mediaUrl': _media.text.trim(),
+              'mediaType': _mediaType,
+              'campaignDuration':
+                  _campaignUnit == 'permanent' ? 0 : int.parse(_campaign.text),
+              'campaignUnit': _campaignUnit,
+              'displayDuration': int.parse(_display.text),
+              'displayUnit': _displayUnit,
+            }),
+          )
+          .timeout(const Duration(seconds: 25));
+
+      final data = jsonDecode(response.body);
+      if (response.statusCode < 200 ||
+          response.statusCode >= 300 ||
+          data is! Map ||
+          data['success'] != true) {
+        throw Exception(data is Map
+            ? data['error'] ?? 'Request failed'
+            : 'Invalid response');
+      }
+
+      if (!mounted) return;
+      Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString())),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final permanent = _campaignUnit == 'permanent';
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_en
+            ? 'New advertising request'
+            : '\u0637\u0644\u0628 \u0625\u0634\u0647\u0627\u0631 \u062c\u062f\u064a\u062f'),
+      ),
+      body: Form(
+        key: _form,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            TextFormField(
+              controller: _title,
+              decoration: InputDecoration(
+                  labelText: _en
+                      ? 'Ad title'
+                      : '\u0639\u0646\u0648\u0627\u0646 \u0627\u0644\u0625\u0639\u0644\u0627\u0646'),
+              validator: (v) => v == null || v.trim().isEmpty
+                  ? (_en
+                      ? 'Required'
+                      : '\u062d\u0642\u0644 \u0625\u062c\u0628\u0627\u0631\u064a')
+                  : null,
+            ),
+            TextFormField(
+              controller: _description,
+              maxLines: 3,
+              validator: (v) {
+                if ((v ?? '').trim().isEmpty && _media.text.trim().isEmpty) {
+                  return _en
+                      ? 'Enter a description or HTTPS media link'
+                      : 'أدخل وصفاً أو رابطاً للإعلان';
+                }
+                return null;
+              },
+              decoration: InputDecoration(
+                  labelText: _en
+                      ? 'Description'
+                      : '\u0648\u0635\u0641 \u0627\u0644\u0625\u0639\u0644\u0627\u0646'),
+            ),
+            TextFormField(
+              controller: _media,
+              validator: (v) {
+                final url = (v ?? '').trim();
+                if (url.isEmpty) return null;
+                final uri = Uri.tryParse(url);
+                if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+                  return _en
+                      ? 'Enter a valid HTTPS link'
+                      : 'أدخل رابط HTTPS صحيحاً';
+                }
+                return null;
+              },
+              decoration: InputDecoration(
+                  labelText: _en
+                      ? 'Image or video HTTPS link (optional)'
+                      : '\u0631\u0627\u0628\u0637 \u0635\u0648\u0631\u0629 \u0623\u0648 \u0641\u064a\u062f\u064a\u0648 (اختياري)'),
+            ),
+            DropdownButtonFormField<String>(
+              initialValue: _mediaType,
+              decoration: InputDecoration(
+                  labelText: _en
+                      ? 'Media type'
+                      : '\u0646\u0648\u0639 \u0627\u0644\u0648\u0633\u064a\u0637'),
+              items: [
+                DropdownMenuItem(
+                    value: 'image',
+                    child: Text(_en ? 'Image' : '\u0635\u0648\u0631\u0629')),
+                DropdownMenuItem(
+                    value: 'video',
+                    child:
+                        Text(_en ? 'Video' : '\u0641\u064a\u062f\u064a\u0648')),
+              ],
+              onChanged: (v) => setState(() => _mediaType = v!),
+            ),
+            DropdownButtonFormField<String>(
+              initialValue: _campaignUnit,
+              decoration: InputDecoration(
+                  labelText: _en
+                      ? 'Campaign duration'
+                      : '\u0645\u062f\u0629 \u0627\u0644\u062d\u0645\u0644\u0629'),
+              items: [
+                DropdownMenuItem(
+                    value: 'days',
+                    child: Text(_en ? 'Days' : '\u0623\u064a\u0627\u0645')),
+                DropdownMenuItem(
+                    value: 'months',
+                    child: Text(_en ? 'Months' : '\u0623\u0634\u0647\u0631')),
+                DropdownMenuItem(
+                    value: 'permanent',
+                    child:
+                        Text(_en ? 'Permanent' : '\u062f\u0627\u0626\u0645')),
+              ],
+              onChanged: (v) => setState(() => _campaignUnit = v!),
+            ),
+            if (!permanent)
+              TextFormField(
+                controller: _campaign,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                    labelText: _en
+                        ? 'Duration amount'
+                        : '\u0639\u062f\u062f \u0627\u0644\u0645\u062f\u0629'),
+                validator: (v) {
+                  final n = int.tryParse(v ?? '');
+                  return n == null || n < 1 || n > 365
+                      ? (_en
+                          ? 'Enter 1 to 365'
+                          : '\u0623\u062f\u062e\u0644 \u0631\u0642\u0645\u0627\u064b \u0645\u0646 1 \u0625\u0644\u0649 365')
+                      : null;
+                },
+              ),
+            DropdownButtonFormField<String>(
+              initialValue: _displayUnit,
+              decoration: InputDecoration(
+                  labelText: _en
+                      ? 'Display duration unit'
+                      : '\u0648\u062d\u062f\u0629 \u0645\u062f\u0629 \u0627\u0644\u0638\u0647\u0648\u0631'),
+              items: [
+                DropdownMenuItem(
+                    value: 'seconds',
+                    child: Text(
+                        _en ? 'Seconds' : '\u062b\u0648\u0627\u0646\u064a')),
+                DropdownMenuItem(
+                    value: 'minutes',
+                    child: Text(
+                        _en ? 'Minutes' : '\u062f\u0642\u0627\u0626\u0642')),
+              ],
+              onChanged: (v) => setState(() => _displayUnit = v!),
+            ),
+            TextFormField(
+              controller: _display,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                  labelText: _en
+                      ? 'Display duration (required)'
+                      : '\u0645\u062f\u0629 \u0627\u0644\u0638\u0647\u0648\u0631 (\u0625\u062c\u0628\u0627\u0631\u064a\u0629)'),
+              validator: (v) {
+                final n = int.tryParse(v ?? '');
+                return n == null || n < 1 || n > 3600
+                    ? (_en
+                        ? 'Enter 1 to 3600'
+                        : '\u0623\u062f\u062e\u0644 \u0631\u0642\u0645\u0627\u064b \u0645\u0646 1 \u0625\u0644\u0649 3600')
+                    : null;
+              },
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton(
+              onPressed: _busy ? null : _submit,
+              child: _busy
+                  ? const CircularProgressIndicator()
+                  : Text(_en
+                      ? 'Submit request'
+                      : '\u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u0637\u0644\u0628'),
             ),
           ],
         ),
