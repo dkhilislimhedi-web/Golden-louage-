@@ -5795,9 +5795,17 @@ class _AdvertiserRequestFormState extends State<AdvertiserRequestForm> {
                 return null;
               },
               decoration: InputDecoration(
-                  labelText: _en
-                      ? 'Image or video HTTPS link (optional)'
-                      : '\u0631\u0627\u0628\u0637 \u0635\u0648\u0631\u0629 \u0623\u0648 \u0641\u064a\u062f\u064a\u0648 (اختياري)'),
+                  labelText: _mediaType == 'image'
+                      ? (_en ? 'Image HTTPS link (optional)' : 'رابط الصورة HTTPS (اختياري)')
+                      : (_en ? 'Video HTTPS link (optional)' : 'رابط الفيديو HTTPS (اختياري)'),
+                  helperText: _mediaType == 'image'
+                      ? (_en
+                          ? 'Direct image link, such as JPG, JPEG, PNG or WEBP'
+                          : 'ضع رابط صورة مباشر، مثل JPG أو JPEG أو PNG أو WEBP')
+                      : (_en
+                          ? 'Direct video link, such as MP4, WEBM or MOV'
+                          : 'ضع رابط فيديو مباشر، مثل MP4 أو WEBM أو MOV'),
+                ),
             ),
             DropdownButtonFormField<String>(
               initialValue: _mediaType,
