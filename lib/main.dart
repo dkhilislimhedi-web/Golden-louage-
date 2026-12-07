@@ -3591,7 +3591,7 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
       await _request(
         'POST',
         '/admin/advertiser-requests/${Uri.encodeComponent(id)}/cancel',
-        body: {},
+        payload: {},
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
