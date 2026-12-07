@@ -242,7 +242,7 @@ function decode(document) {
 // ------------------------------------------------------
 
 function docName(path) {
-  return `${DB}/${String(path).replace(/^\/+/, "")}`;
+  return `projects/${PROJECT_ID}/databases/(default)/documents/${String(path).replace(/^\/+/, "")}`;
 }
 
 function firestoreUrl(path) {
@@ -254,7 +254,7 @@ function firestoreUrl(path) {
     return `${DB}${value}`;
   }
 
-  return docName(value);
+  return `${DB}/${value.replace(/^\/+/, "")}`;
 }
 
 async function fs(env, path, options = {}) {
@@ -803,6 +803,72 @@ function requireRole(user, roles) {
   }
 
   return user;
+}
+
+
+async function createAdvertiserProfile(env, user, body) {
+  requireUser(user);
+
+  const uid = clean(user.uid, 150);
+  const advertiserName = clean(body.advertiserName, 120);
+  const phone = clean(body.phone, 40);
+  const contactPerson = clean(body.contactPerson, 120);
+
+  if (!advertiserName) {
+    throw httpError("Advertiser name is required", 400);
+  }
+  if (!phone) {
+    throw httpError("Phone number is required", 400);
+  }
+  if (!user.email) {
+    throw httpError("A valid email account is required", 400);
+  }
+
+  const existingUser = await getDoc(env, `users/${uid}`);
+  if (existingUser) {
+    throw httpError("This account is already registered for another role", 409);
+  }
+
+  const existingAdvertiser = await getDoc(env, `advertisers/${uid}`);
+  if (existingAdvertiser) {
+    throw httpError("Advertiser account already exists", 409);
+  }
+
+  const timestamp = nowISO();
+  const advertiser = {
+    uid,
+    role: "advertiser",
+    advertiserName,
+    contactPerson,
+    phone,
+    email: clean(user.email, 254),
+    status: "active",
+    createdAt: timestamp,
+    updatedAt: timestamp
+  };
+
+  await createDoc(env, `advertisers/${uid}`, advertiser);
+
+  return {
+    success: true,
+    advertiser
+  };
+}
+
+async function requireAdvertiser(env, user) {
+  requireUser(user);
+
+  const profile = await getDoc(env, `advertisers/${user.uid}`);
+
+  if (!profile || profile.role !== "advertiser") {
+    throw httpError("Advertiser account required", 403);
+  }
+
+  if (profile.status === "suspended" || profile.disabled === true) {
+    throw httpError("Advertiser account suspended", 403);
+  }
+
+  return profile;
 }
 
 async function getUserProfile(env, uid) {
@@ -4166,6 +4232,615 @@ async function suspendDriver(env, user, driverId, body = {}) {
   };
 }
 
+
+// --------------------------------------------------
+// GOLDEN_LOUAGE_ADS_API
+// --------------------------------------------------
+
+function adStatus(ad, now = Date.now()) {
+  if (ad.enabled !== true) return "stopped";
+  const start = Date.parse(ad.startsAt);
+  if (!Number.isFinite(start)) return "stopped";
+  if (now < start) return "scheduled";
+  if (ad.campaignUnit === "permanent" && !ad.endsAt) {
+    return "active";
+  }
+  const end = Date.parse(ad.endsAt);
+  if (!Number.isFinite(end)) return "stopped";
+  if (now >= end) return "ended";
+  return "active";
+}
+function validHttpsUrl(value, required = false) {
+  const text = clean(value, 2000);
+  if (!text) {
+    if (required) throw httpError("Media URL is required", 400);
+    return "";
+  }
+
+  let parsed;
+  try {
+    parsed = new URL(text);
+  } catch {
+    throw httpError("Invalid URL", 400);
+  }
+
+  if (parsed.protocol !== "https:") {
+    throw httpError("Only HTTPS links are allowed", 400);
+  }
+
+  return parsed.toString();
+}
+
+
+async function createAdvertiserRequest(env, user, body) {
+  const advertiser = await requireAdvertiser(env, user);
+
+  const title = clean(body.title, 180);
+  const description = clean(body.description, 2000);
+  const mediaUrl = validHttpsUrl(body.mediaUrl, false);
+  const campaignUnit = clean(body.campaignUnit, 20).toLowerCase();
+  const displayUnit = clean(body.displayUnit, 20).toLowerCase();
+  const campaignDuration = Number(body.campaignDuration);
+  const displayDuration = Number(body.displayDuration);
+
+  if (!title) throw httpError("Ad title is required", 400);
+  if (!description && !mediaUrl) {
+    throw httpError("Ad description or media URL is required", 400);
+  }
+  if (!["days", "months", "permanent"].includes(campaignUnit)) {
+    throw httpError("Invalid campaign duration unit", 400);
+  }
+  if (campaignUnit === "permanent") {
+    if (campaignDuration !== 0) {
+      throw httpError("Permanent campaign duration must be zero", 400);
+    }
+  } else if (
+    !Number.isInteger(campaignDuration) ||
+    campaignDuration < 1 ||
+    campaignDuration > 365
+  ) {
+    throw httpError("Invalid campaign duration", 400);
+  }
+
+  if (!["seconds", "minutes"].includes(displayUnit)) {
+    throw httpError("Invalid display duration unit", 400);
+  }
+  if (
+    !Number.isInteger(displayDuration) ||
+    displayDuration < 1 ||
+    displayDuration > 3600
+  ) {
+    throw httpError("Invalid display duration", 400);
+  }
+
+  const id = makeId();
+  const now = nowISO();
+  const requestData = {
+    id,
+    advertiserId: user.uid,
+    advertiserName: advertiser.advertiserName,
+    phone: advertiser.phone,
+    email: advertiser.email,
+    title,
+    description,
+    mediaUrl,
+    mediaType: mediaUrl
+      ? (clean(body.mediaType, 20).toLowerCase() === "video" ? "video" : "image")
+      : "text",
+    campaignDuration,
+    campaignUnit,
+    displayDuration,
+    displayUnit,
+    status: "pending_review",
+    managerNote: "",
+    paymentStatus: "not_required_yet",
+    createdAt: now,
+    updatedAt: now
+  };
+
+  await createDoc(env, `advertiserRequests/${id}`, requestData);
+
+  return {
+    success: true,
+    request: requestData
+  };
+}
+
+async function listAdvertiserRequests(env, user) {
+  await requireAdvertiser(env, user);
+
+  const requests = await query(
+    env,
+    "advertiserRequests",
+    [["advertiserId", user.uid]],
+    MAX_QUERY_RESULTS
+  );
+
+  requests.sort((a, b) =>
+    new Date(b.createdAt || 0).getTime() -
+    new Date(a.createdAt || 0).getTime()
+  );
+
+  const bank = await getDoc(env, "settings/advertisingPayments");
+  const approvedStatuses = [
+    "awaiting_payment",
+    "payment_review",
+    "ready_to_publish",
+    "published"
+  ];
+
+  return {
+    success: true,
+    requests: requests.map(request => ({
+      ...request,
+      ...(approvedStatuses.includes(request.status) && bank
+        ? {
+            bankDetails: {
+              accountName: bank.accountName || "",
+              bankName: bank.bankName || "",
+              rib: bank.rib || "",
+              iban: bank.iban || "",
+              instructions: bank.instructions || ""
+            }
+          }
+        : {})
+    }))
+  };
+}
+
+async function listAdminAdvertiserRequests(env, user) {
+  await requireAdmin(env, user);
+
+  const requests = await query(
+    env,
+    "advertiserRequests",
+    [],
+    MAX_QUERY_RESULTS
+  );
+
+  requests.sort((a, b) =>
+    new Date(b.createdAt || 0).getTime() -
+    new Date(a.createdAt || 0).getTime()
+  );
+
+  return {
+    success: true,
+    requests
+  };
+}
+
+async function reviewAdvertiserRequest(env, user, id, body) {
+  await requireAdmin(env, user);
+
+  if (!/^[A-Za-z0-9_-]{1,100}$/.test(id)) {
+    throw httpError("Invalid request ID", 400);
+  }
+
+  const existing = await getDoc(env, `advertiserRequests/${id}`);
+  if (!existing) {
+    throw httpError("Advertiser request not found", 404);
+  }
+  if (existing.status !== "pending_review") {
+    throw httpError("This request has already been reviewed", 409);
+  }
+
+  const action = clean(body.action, 20).toLowerCase();
+  if (!["approve", "reject"].includes(action)) {
+    throw httpError("Action must be approve or reject", 400);
+  }
+
+  const now = nowISO();
+  const update = {
+    status: action === "approve" ? "awaiting_payment" : "rejected",
+    managerNote: clean(body.managerNote, 1000),
+    reviewedBy: user.uid,
+    reviewedAt: now,
+    updatedAt: now
+  };
+
+  await patchDoc(
+    env,
+    `advertiserRequests/${id}`,
+    update,
+    existing._updateTime
+  );
+
+  return {
+    success: true,
+    id,
+    status: update.status
+  };
+}
+
+
+async function getAdvertisingPaymentSettings(env, user) {
+  await requireAdmin(env, user);
+  const settings = await getDoc(env, "settings/advertisingPayments");
+  return {
+    success: true,
+    settings: settings || {
+      accountName: "",
+      bankName: "",
+      rib: "",
+      iban: "",
+      instructions: ""
+    }
+  };
+}
+
+async function updateAdvertisingPaymentSettings(env, user, body) {
+  await requireAdmin(env, user);
+
+  const settings = {
+    accountName: clean(body.accountName, 180),
+    bankName: clean(body.bankName, 180),
+    rib: clean(body.rib, 80),
+    iban: clean(body.iban, 80),
+    instructions: clean(body.instructions, 1000),
+    updatedAt: nowISO(),
+    updatedBy: user.uid
+  };
+
+  if (!settings.accountName || !settings.bankName ||
+      (!settings.rib && !settings.iban)) {
+    throw httpError("Account name, bank and RIB or IBAN are required", 400);
+  }
+
+  await patchOrCreate(env, "settings/advertisingPayments", settings);
+  return { success: true, settings };
+}
+
+async function submitAdvertiserPayment(env, user, id, body) {
+  await requireAdvertiser(env, user);
+
+  if (!/^[A-Za-z0-9_-]{1,100}$/.test(id)) {
+    throw httpError("Invalid request ID", 400);
+  }
+
+  const existing = await getDoc(env, `advertiserRequests/${id}`);
+  if (!existing || existing.advertiserId !== user.uid) {
+    throw httpError("Advertiser request not found", 404);
+  }
+  if (existing.status !== "awaiting_payment") {
+    throw httpError("This request is not awaiting payment", 409);
+  }
+
+  const paymentReference = clean(body.paymentReference, 180);
+  const transferNote = clean(body.transferNote, 1000);
+  const proofUrl = validHttpsUrl(body.proofUrl, false);
+
+  if (!paymentReference) {
+    throw httpError("Transfer reference is required", 400);
+  }
+
+  const now = nowISO();
+  await patchDoc(
+    env,
+    `advertiserRequests/${id}`,
+    {
+      paymentReference,
+      transferNote,
+      proofUrl,
+      paymentStatus: "submitted",
+      status: "payment_review",
+      paymentSubmittedAt: now,
+      updatedAt: now
+    },
+    existing._updateTime
+  );
+
+  return { success: true, status: "payment_review" };
+}
+
+async function confirmAdvertiserPayment(env, user, id, body) {
+  await requireAdmin(env, user);
+
+  if (!/^[A-Za-z0-9_-]{1,100}$/.test(id)) {
+    throw httpError("Invalid request ID", 400);
+  }
+
+  const existing = await getDoc(env, `advertiserRequests/${id}`);
+  if (!existing) {
+    throw httpError("Advertiser request not found", 404);
+  }
+  if (existing.status !== "payment_review" ||
+      existing.paymentStatus !== "submitted") {
+    throw httpError("No payment is awaiting confirmation", 409);
+  }
+
+  const now = nowISO();
+  await patchDoc(
+    env,
+    `advertiserRequests/${id}`,
+    {
+      status: "ready_to_publish",
+      paymentStatus: "confirmed",
+      paymentConfirmedBy: user.uid,
+      paymentConfirmedAt: now,
+      paymentManagerNote: clean(body.managerNote, 1000),
+      updatedAt: now
+    },
+    existing._updateTime
+  );
+
+  return { success: true, status: "ready_to_publish" };
+}
+
+async function publishAdvertiserRequest(env, user, id, body) {
+  await requireAdmin(env, user);
+  if (!/^[A-Za-z0-9_-]{1,100}$/.test(id)) {
+    throw httpError("Invalid request ID", 400);
+  }
+
+  const existing = await getDoc(env, `advertiserRequests/${id}`);
+  if (!existing) {
+    throw httpError("Advertiser request not found", 404);
+  }
+  if (existing.status === "cancelled") {
+    throw httpError("Cancelled advertisements cannot be published", 409);
+  }
+  if (existing.status === "published") {
+    return { success: true, status: "published", adId: existing.adId || id };
+  }
+  if (
+    existing.status !== "ready_to_publish" ||
+    existing.paymentStatus !== "confirmed"
+  ) {
+    throw httpError("Advertiser request is not ready to publish", 409);
+  }
+
+  const now = nowISO();
+  const startDate = new Date(now);
+  let endsAt = "";
+
+  if (existing.campaignUnit === "days") {
+    const endDate = new Date(startDate);
+    endDate.setUTCDate(endDate.getUTCDate() + existing.campaignDuration);
+    endsAt = endDate.toISOString();
+  } else if (existing.campaignUnit === "months") {
+    const endDate = new Date(startDate);
+    const day = endDate.getUTCDate();
+    endDate.setUTCDate(1);
+    endDate.setUTCMonth(endDate.getUTCMonth() + existing.campaignDuration);
+    const lastDay = new Date(Date.UTC(
+      endDate.getUTCFullYear(),
+      endDate.getUTCMonth() + 1,
+      0
+    )).getUTCDate();
+    endDate.setUTCDate(Math.min(day, lastDay));
+    endsAt = endDate.toISOString();
+  } else if (existing.campaignUnit !== "permanent") {
+    throw httpError("Invalid campaign duration unit", 400);
+  }
+
+  const adData = {
+    id,
+    advertiserRequestId: id,
+    advertiserId: existing.advertiserId,
+    companyName: existing.advertiserName,
+    title: existing.title,
+    description: existing.description || "",
+    mediaType: existing.mediaType || "text",
+    mediaUrl: existing.mediaUrl || "",
+    clickUrl: validHttpsUrl(body && body.clickUrl, false),
+    campaignDuration: existing.campaignDuration,
+    campaignUnit: existing.campaignUnit,
+    displayDuration: existing.displayDuration,
+    displayUnit: existing.displayUnit,
+    startsAt: now,
+    endsAt,
+    enabled: true,
+    createdAt: now,
+    updatedAt: now,
+    publishedBy: user.uid
+  };
+
+  await commit(env, [
+    writeCreate(`ads/${id}`, adData),
+    writeUpdate(
+      `advertiserRequests/${id}`,
+      {
+        status: "published",
+        adId: id,
+        publishedAt: now,
+        updatedAt: now
+      },
+      existing._updateTime
+    )
+  ]);
+
+  return { success: true, status: "published", adId: id };
+}
+
+
+async function cancelAdvertiserRequest(env, user, id) {
+  await requireAdmin(env, user);
+
+  if (!/^[A-Za-z0-9_-]{1,100}$/.test(id)) {
+    throw httpError("Invalid request ID", 400);
+  }
+
+  const existing = await getDoc(env, `advertiserRequests/${id}`);
+  if (!existing) {
+    throw httpError("Advertiser request not found", 404);
+  }
+
+  if (existing.status === "cancelled") {
+    return { success: true, status: "cancelled" };
+  }
+
+  if (existing.status !== "published") {
+    throw httpError("Only published advertisements can be cancelled", 409);
+  }
+
+  const adId = existing.adId || id;
+  const ad = await getDoc(env, `ads/${adId}`);
+  if (!ad) {
+    throw httpError("Published advertisement record not found; cancellation aborted", 409);
+  }
+  const now = nowISO();
+  const writes = [];
+
+  if (ad) {
+    writes.push(
+      writeUpdate(`ads/${adId}`, {
+        enabled: false,
+        cancelledAt: now,
+        cancelledBy: user.uid,
+        updatedAt: now
+      }, ad._updateTime)
+    );
+  }
+
+  writes.push(
+    writeUpdate(`advertiserRequests/${id}`, {
+      status: "cancelled",
+      cancelledAt: now,
+      cancelledBy: user.uid,
+      updatedAt: now
+    }, existing._updateTime)
+  );
+
+  await commit(env, writes);
+  return { success: true, status: "cancelled", adId };
+}
+
+function normalizeAdInput(body, existing = {}) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    throw httpError("Invalid advertisement data", 400);
+  }
+
+  const merged = { ...existing, ...body };
+
+  const companyName = clean(merged.companyName, 180);
+  const title = clean(merged.title, 180);
+  const mediaType = clean(merged.mediaType, 20).toLowerCase();
+  const mediaUrl = validHttpsUrl(merged.mediaUrl, true);
+  const clickUrl = validHttpsUrl(merged.clickUrl);
+
+  if (!companyName) {
+    throw httpError("Company name is required", 400);
+  }
+
+  if (!["image", "video"].includes(mediaType)) {
+    throw httpError("Media type must be image or video", 400);
+  }
+
+  const startValue = clean(merged.startsAt, 80);
+  const endValue = clean(merged.endsAt, 80);
+  const start = Date.parse(startValue);
+  const end = Date.parse(endValue);
+
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start >= end) {
+    throw httpError("Invalid advertisement dates", 400);
+  }
+
+  if (typeof merged.enabled !== "boolean") {
+    throw httpError("Enabled must be true or false", 400);
+  }
+
+  return {
+    companyName,
+    title,
+    mediaType,
+    mediaUrl,
+    clickUrl,
+    startsAt: new Date(start).toISOString(),
+    endsAt: new Date(end).toISOString(),
+    enabled: merged.enabled
+  };
+}
+
+async function listActiveAds(env) {
+  const ads = await query(env, "ads", [], MAX_QUERY_RESULTS);
+  const now = Date.now();
+
+  return {
+    success: true,
+    ads: ads
+      .filter(ad => adStatus(ad, now) === "active")
+      .map(ad => ({
+        id: ad.id,
+        companyName: ad.companyName,
+        title: ad.title || "",
+        description: ad.description || "",
+        displayDuration: ad.displayDuration || 10,
+        displayUnit: ad.displayUnit || "seconds",
+        mediaType: ad.mediaType,
+        mediaUrl: ad.mediaUrl,
+        clickUrl: ad.clickUrl || "",
+        startsAt: ad.startsAt,
+        endsAt: ad.endsAt
+      }))
+  };
+}
+
+async function listAdminAds(env, user) {
+  await requireAdmin(env, user);
+
+  const ads = await query(env, "ads", [], MAX_QUERY_RESULTS);
+
+  ads.sort((a, b) =>
+    new Date(b.createdAt || 0).getTime() -
+    new Date(a.createdAt || 0).getTime()
+  );
+
+  return {
+    success: true,
+    ads: ads.map(ad => ({
+      ...ad,
+      status: adStatus(ad)
+    }))
+  };
+}
+
+async function createAdminAd(env, user, body) {
+  await requireAdmin(env, user);
+
+  const id = makeId();
+  const now = nowISO();
+  const ad = normalizeAdInput(body);
+
+  await createDoc(env, `ads/${id}`, {
+    id,
+    ...ad,
+    createdAt: now,
+    updatedAt: now
+  });
+
+  return {
+    success: true,
+    id,
+    status: adStatus(ad)
+  };
+}
+
+async function updateAdminAd(env, user, id, body) {
+  await requireAdmin(env, user);
+
+  if (!/^[A-Za-z0-9_-]{1,100}$/.test(id)) {
+    throw httpError("Invalid advertisement ID", 400);
+  }
+
+  const existing = await getDoc(env, `ads/${id}`);
+  if (!existing) {
+    throw httpError("Advertisement not found", 404);
+  }
+
+  const ad = normalizeAdInput(body, existing);
+
+  await patchDoc(env, `ads/${id}`, {
+    ...ad,
+    updatedAt: nowISO()
+  }, existing._updateTime);
+
+  return {
+    success: true,
+    id,
+    status: adStatus(ad)
+  };
+}
+
 async function listAdminPassengers(env, user) {
   await requireAdmin(env, user);
 
@@ -4330,6 +5005,11 @@ async function routeRequest(request, env) {
     });
   }
 
+  // Public read-only endpoint: active advertisements only.
+  if (method === "GET" && path === "/ads/active") {
+    return apiResponse(await listActiveAds(env));
+  }
+
   const user = await authenticateRequest(request);
 
   let body = {};
@@ -4346,6 +5026,103 @@ async function routeRequest(request, env) {
   if (method === "POST" && path === "/passengers/profile") {
     return apiResponse(
       await createPassengerProfile(env, user, body)
+    );
+  }
+
+  if (method === "POST" && path === "/advertisers/profile") {
+    return apiResponse(
+      await createAdvertiserProfile(env, user, body)
+    );
+  }
+
+  if (method === "GET" && path === "/advertisers/me") {
+    const advertiser = await requireAdvertiser(env, user);
+    return apiResponse({
+      success: true,
+      advertiser
+    });
+  }
+
+  // ADVERTISER REQUESTS
+  // --------------------------------------------------
+  if (method === "POST" && path === "/advertisers/requests") {
+    return apiResponse(
+      await createAdvertiserRequest(env, user, body)
+    );
+  }
+
+  if (method === "GET" && path === "/advertisers/requests") {
+    return apiResponse(
+      await listAdvertiserRequests(env, user)
+    );
+  }
+
+  if (method === "GET" && path === "/admin/advertiser-requests") {
+    return apiResponse(
+      await listAdminAdvertiserRequests(env, user)
+    );
+  }
+
+  const advertiserRequestMatch =
+    path.match(/^\/admin\/advertiser-requests\/([^/]+)$/);
+
+  if (method === "PATCH" && advertiserRequestMatch) {
+    const id = decodeURIComponent(advertiserRequestMatch[1]);
+    return apiResponse(
+      await reviewAdvertiserRequest(env, user, id, body)
+    );
+  }
+
+  // ADVERTISING PAYMENT SETTINGS AND PAYMENT FLOW
+  // --------------------------------------------------
+  if (method === "GET" && path === "/admin/advertising-payment-settings") {
+    return apiResponse(
+      await getAdvertisingPaymentSettings(env, user)
+    );
+  }
+
+  if (method === "PATCH" && path === "/admin/advertising-payment-settings") {
+    return apiResponse(
+      await updateAdvertisingPaymentSettings(env, user, body)
+    );
+  }
+
+  const advertiserPaymentMatch =
+    path.match(/^\/advertisers\/requests\/([^/]+)\/payment$/);
+
+  if (method === "POST" && advertiserPaymentMatch) {
+    const id = decodeURIComponent(advertiserPaymentMatch[1]);
+    return apiResponse(
+      await submitAdvertiserPayment(env, user, id, body)
+    );
+  }
+
+  const adminPaymentMatch =
+    path.match(/^\/admin\/advertiser-requests\/([^/]+)\/payment$/);
+  const adminPublishMatch =
+    path.match(/^\/admin\/advertiser-requests\/([^/]+)\/publish$/);
+  const adminCancelMatch =
+    path.match(/^\/admin\/advertiser-requests\/([^/]+)\/cancel$/);
+
+  if (method === "POST" && adminPublishMatch) {
+    const id = decodeURIComponent(adminPublishMatch[1]);
+    return apiResponse(
+      await publishAdvertiserRequest(env, user, id, body)
+    );
+  }
+
+  if (method === "POST" && adminCancelMatch) {
+    const id = decodeURIComponent(adminCancelMatch[1]);
+    return apiResponse(
+      await cancelAdvertiserRequest(env, user, id)
+    );
+  }
+
+
+  if (method === "PATCH" && adminPaymentMatch) {
+    const id = decodeURIComponent(adminPaymentMatch[1]);
+    return apiResponse(
+      await confirmAdvertiserPayment(env, user, id, body)
     );
   }
 
@@ -4436,6 +5213,21 @@ async function routeRequest(request, env) {
     return apiResponse(
       await listMyVehicles(env, user)
     );
+  }
+
+  if (method === "GET" && path === "/admin/ads") {
+    return apiResponse(await listAdminAds(env, user));
+  }
+
+  if (method === "POST" && path === "/admin/ads") {
+    return apiResponse(await createAdminAd(env, user, body));
+  }
+
+  const adMatch = path.match(/^\/admin\/ads\/([^/]+)$/);
+
+  if (method === "PATCH" && adMatch) {
+    const id = decodeURIComponent(adMatch[1]);
+    return apiResponse(await updateAdminAd(env, user, id, body));
   }
 
   if (method === "GET" && path === "/admin/passengers") {

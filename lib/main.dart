@@ -2589,9 +2589,9 @@ class _AdminDashboardScreenState
     _AdminSectionItem(
         'طلبات الإشهار', 'Advertising Requests', Icons.assignment),
     _AdminSectionItem(
-        'إعدادات الدفع للإشهار',
-        'Advertising Payment Settings',
-        Icons.account_balance,
+      'إعدادات الدفع للإشهار',
+      'Advertising Payment Settings',
+      Icons.account_balance,
     ),
   ];
 
@@ -2636,12 +2636,11 @@ class _AdminDashboardScreenState
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) =>
-                                          section.en == 'Advertising Payment Settings'
-                                              ? const AdminAdvertisingPaymentSettingsScreen()
-                                              : AdminSectionScreen(
-                                                  title: en ? section.en : section.ar,
-                                                ),
+                    builder: (_) => section.en == 'Advertising Payment Settings'
+                        ? const AdminAdvertisingPaymentSettingsScreen()
+                        : AdminSectionScreen(
+                            title: en ? section.en : section.ar,
+                          ),
                   ),
                 );
               },
@@ -2674,7 +2673,6 @@ class _AdminDashboardScreenState
     );
   }
 }
-
 
 class AdminAdvertisingPaymentSettingsScreen extends StatefulWidget {
   const AdminAdvertisingPaymentSettingsScreen({super.key});
@@ -2723,12 +2721,14 @@ class _AdminAdvertisingPaymentSettingsScreenState
   ]) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
-      throw Exception(_en ? 'Please sign in again.' : 'يرجى تسجيل الدخول مجدداً.');
+      throw Exception(
+          _en ? 'Please sign in again.' : 'يرجى تسجيل الدخول مجدداً.');
     }
 
     final token = await user.getIdToken(true);
     if (token == null || token.isEmpty) {
-      throw Exception(_en ? 'Login token unavailable.' : 'تعذر الحصول على رمز الدخول.');
+      throw Exception(
+          _en ? 'Login token unavailable.' : 'تعذر الحصول على رمز الدخول.');
     }
 
     final uri = Uri.parse('$_apiUrl/admin/advertising-payment-settings');
@@ -2741,11 +2741,13 @@ class _AdminAdvertisingPaymentSettingsScreenState
         ? await http.get(uri, headers: headers).timeout(
               const Duration(seconds: 25),
             )
-        : await http.patch(
-            uri,
-            headers: headers,
-            body: jsonEncode(payload),
-          ).timeout(const Duration(seconds: 25));
+        : await http
+            .patch(
+              uri,
+              headers: headers,
+              body: jsonEncode(payload),
+            )
+            .timeout(const Duration(seconds: 25));
 
     final data = jsonDecode(response.body);
     if (data is! Map ||
@@ -2772,7 +2774,8 @@ class _AdminAdvertisingPaymentSettingsScreenState
       final data = await _request('GET');
       final raw = data['settings'];
       if (raw is! Map) {
-        throw Exception(_en ? 'Invalid settings.' : 'بيانات الإعدادات غير صالحة.');
+        throw Exception(
+            _en ? 'Invalid settings.' : 'بيانات الإعدادات غير صالحة.');
       }
       final settings = Map<String, dynamic>.from(raw);
 
@@ -2807,7 +2810,8 @@ class _AdminAdvertisingPaymentSettingsScreenState
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(_en ? 'Payment settings saved.' : 'تم حفظ بيانات الدفع.'),
+          content:
+              Text(_en ? 'Payment settings saved.' : 'تم حفظ بيانات الدفع.'),
         ),
       );
     } catch (e) {
@@ -2845,7 +2849,8 @@ class _AdminAdvertisingPaymentSettingsScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(_en ? 'Advertising Payment Settings' : 'إعدادات الدفع للإشهار'),
+        title: Text(
+            _en ? 'Advertising Payment Settings' : 'إعدادات الدفع للإشهار'),
         actions: [languageSwitch()],
       ),
       body: _loading
@@ -2876,7 +2881,8 @@ class _AdminAdvertisingPaymentSettingsScreenState
                           : 'ستظهر هذه البيانات للمعلنين بعد الموافقة على طلباتهم.',
                     ),
                     const SizedBox(height: 20),
-                    _field(_accountName, _en ? 'Account holder name' : 'اسم صاحب الحساب'),
+                    _field(_accountName,
+                        _en ? 'Account holder name' : 'اسم صاحب الحساب'),
                     _field(_bankName, _en ? 'Bank name' : 'اسم البنك'),
                     _field(_rib, 'RIB'),
                     _field(_iban, 'IBAN'),
@@ -3502,7 +3508,6 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
     }
   }
 
-
   Future<void> _publishAdvertiserRequest(Map item) async {
     final id = _id(item);
     if (id.isEmpty) return;
@@ -3541,6 +3546,59 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(_en ? 'Advertisement published.' : 'تم نشر الإعلان.'),
+        ),
+      );
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+        ),
+      );
+    }
+  }
+
+  Future<void> _cancelAdvertiserRequest(Map item) async {
+    final id = _id(item);
+    if (id.isEmpty) return;
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(_en ? 'Stop advertisement?' : 'إيقاف الإشهار؟'),
+        content: Text(
+          _en
+              ? 'The advertisement will immediately stop appearing. Its request and media will be preserved.'
+              : 'سيتوقف ظهور الإعلان فوراً، مع الاحتفاظ بالطلب والصور والفيديوهات.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(_en ? 'Keep active' : 'تراجع'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(_en ? 'Stop now' : 'إيقاف الآن'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    try {
+      await _request(
+        'POST',
+        '/admin/advertiser-requests/${Uri.encodeComponent(id)}/cancel',
+        body: {},
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _en ? 'Advertisement stopped.' : 'تم إيقاف الإشهار.',
+          ),
         ),
       );
       await _load();
@@ -3920,6 +3978,8 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
                             final advertiser =
                                 (item['advertiserName'] ?? '').toString();
                             final title = (item['title'] ?? '').toString();
+                            final description =
+                                (item['description'] ?? '').toString();
                             final phone = (item['phone'] ?? '').toString();
                             final email = (item['email'] ?? '').toString();
                             final status = (item['status'] ?? '').toString();
@@ -3964,6 +4024,17 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
                                       ),
                                     ),
                                     if (title.isNotEmpty) Text(title),
+                                    if (description.isNotEmpty)
+                                      SelectableText(
+                                        '${_en ? 'Full content' : 'المحتوى الكامل'}: $description',
+                                      ),
+                                    if (mediaUrl.isNotEmpty &&
+                                        (mediaType == 'image' ||
+                                            mediaType == 'video'))
+                                      _AdminAdPreview(
+                                        mediaUrl: mediaUrl,
+                                        isVideo: mediaType == 'video',
+                                      ),
                                     if (phone.isNotEmpty)
                                       SelectableText(
                                           '${_en ? 'Phone' : 'الهاتف'}: $phone'),
@@ -3993,10 +4064,31 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
                                       SelectableText(
                                         '${_en ? 'Transfer reference' : 'مرجع التحويل'}: $paymentReference',
                                       ),
-                                    if (proofUrl.isNotEmpty)
+                                    if (proofUrl.isNotEmpty) ...[
                                       SelectableText(
                                         '${_en ? 'Payment proof' : 'إثبات الدفع'}: $proofUrl',
                                       ),
+                                      TextButton.icon(
+                                        onPressed: () async {
+                                          final uri = Uri.tryParse(proofUrl);
+                                          if (uri == null || uri.scheme != 'https') {
+                                            return;
+                                          }
+                                          try {
+                                            await launchUrl(
+                                              uri,
+                                              mode: LaunchMode.externalApplication,
+                                            );
+                                          } catch (e) {
+                                            debugPrint('Payment proof link error: $e');
+                                          }
+                                        },
+                                        icon: const Icon(Icons.open_in_new),
+                                        label: Text(
+                                          _en ? 'Open payment proof' : 'فتح إثبات الدفع',
+                                        ),
+                                      ),
+                                    ],
                                     if (managerNote.isNotEmpty)
                                       Text(
                                           '${_en ? 'Manager note' : 'ملاحظة المدير'}: $managerNote'),
@@ -4032,10 +4124,13 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
                                       FilledButton.icon(
                                         onPressed: _loading
                                             ? null
-                                            : () => _publishAdvertiserRequest(item),
+                                            : () =>
+                                                _publishAdvertiserRequest(item),
                                         icon: const Icon(Icons.publish),
                                         label: Text(
-                                          _en ? 'Publish advertisement' : 'نشر الإعلان',
+                                          _en
+                                              ? 'Publish advertisement'
+                                              : 'نشر الإعلان',
                                         ),
                                       ),
                                     if (paymentReview)
@@ -4049,6 +4144,20 @@ class _AdminSectionScreenState extends LocaleAwareState<AdminSectionScreen> {
                                           _en
                                               ? 'Confirm payment'
                                               : 'تأكيد الدفع',
+                                        ),
+                                      ),
+                                    if (status == 'published')
+                                      OutlinedButton.icon(
+                                        onPressed: _loading
+                                            ? null
+                                            : () =>
+                                                _cancelAdvertiserRequest(item),
+                                        icon: const Icon(
+                                            Icons.stop_circle_outlined),
+                                        label: Text(
+                                          _en
+                                              ? 'Stop advertisement'
+                                              : 'إلغاء الإشهار',
                                         ),
                                       ),
                                   ],
@@ -4469,6 +4578,8 @@ class _ActiveAdsBannerState extends State<ActiveAdsBanner>
   int _activeIndex = 0;
   final PageController _pageController = PageController();
   Timer? _rotationTimer;
+  Timer? _refreshTimer;
+  bool _refreshingAds = false;
   bool _appResumed = true;
 
   @override
@@ -4476,6 +4587,14 @@ class _ActiveAdsBannerState extends State<ActiveAdsBanner>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _loadAds();
+    _refreshTimer = Timer.periodic(
+      const Duration(seconds: 60),
+      (_) {
+        if (_appResumed && mounted) {
+          _loadAds();
+        }
+      },
+    );
   }
 
   void _scheduleRotation() {
@@ -4507,13 +4626,16 @@ class _ActiveAdsBannerState extends State<ActiveAdsBanner>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _appResumed = state == AppLifecycleState.resumed;
     if (_appResumed) {
-      _scheduleRotation();
+      _loadAds();
     } else {
       _rotationTimer?.cancel();
     }
   }
 
   Future<void> _loadAds() async {
+    if (_refreshingAds || !mounted) return;
+    _refreshingAds = true;
+
     try {
       final response = await http
           .get(Uri.parse('$_apiUrl/ads/active'))
@@ -4539,8 +4661,18 @@ class _ActiveAdsBannerState extends State<ActiveAdsBanner>
       debugPrint('Ads loading error: $e');
     }
 
+    _refreshingAds = false;
+
     if (mounted) {
-      setState(() => _loading = false);
+      setState(() {
+        _loading = false;
+        if (_ads.isEmpty || _activeIndex >= _ads.length) {
+          _activeIndex = 0;
+          if (_pageController.hasClients) {
+            _pageController.jumpToPage(0);
+          }
+        }
+      });
       _scheduleRotation();
     }
   }
@@ -4565,6 +4697,7 @@ class _ActiveAdsBannerState extends State<ActiveAdsBanner>
   @override
   void dispose() {
     _rotationTimer?.cancel();
+    _refreshTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _pageController.dispose();
     super.dispose();
@@ -4694,6 +4827,110 @@ class _ActiveAdsBannerState extends State<ActiveAdsBanner>
               ),
             ),
           ),
+      ],
+    );
+  }
+}
+
+class _AdminAdPreview extends StatefulWidget {
+  final String mediaUrl;
+  final bool isVideo;
+
+  const _AdminAdPreview({
+    required this.mediaUrl,
+    required this.isVideo,
+  });
+
+  @override
+  State<_AdminAdPreview> createState() => _AdminAdPreviewState();
+}
+
+class _AdminAdPreviewState extends State<_AdminAdPreview> {
+  VideoPlayerController? _controller;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.isVideo) _initialize();
+  }
+
+  Future<void> _initialize() async {
+    try {
+      final controller =
+          VideoPlayerController.networkUrl(Uri.parse(widget.mediaUrl));
+      _controller = controller;
+      await controller.initialize();
+      if (!mounted) {
+        await controller.dispose();
+        return;
+      }
+      setState(() {});
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.isVideo) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Image.network(
+          widget.mediaUrl,
+          height: 230,
+          width: double.infinity,
+          fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) =>
+              const Text('تعذر تحميل الصورة / Image unavailable'),
+        ),
+      );
+    }
+
+    if (_failed) {
+      return const Text('تعذر تحميل الفيديو / Video unavailable');
+    }
+
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) {
+      return const Padding(
+        padding: EdgeInsets.all(16),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AspectRatio(
+          aspectRatio: controller.value.aspectRatio,
+          child: VideoPlayer(controller),
+        ),
+        Row(
+          children: [
+            IconButton(
+              onPressed: () {
+                if (controller.value.isPlaying) {
+                  controller.pause();
+                } else {
+                  controller.play();
+                }
+                setState(() {});
+              },
+              icon: Icon(
+                controller.value.isPlaying ? Icons.pause : Icons.play_arrow,
+              ),
+            ),
+            const Text('معاينة الفيديو / Video preview'),
+          ],
+        ),
+        VideoProgressIndicator(controller, allowScrubbing: true),
       ],
     );
   }
@@ -5795,17 +6032,21 @@ class _AdvertiserRequestFormState extends State<AdvertiserRequestForm> {
                 return null;
               },
               decoration: InputDecoration(
-                  labelText: _mediaType == 'image'
-                      ? (_en ? 'Image HTTPS link (optional)' : 'رابط الصورة HTTPS (اختياري)')
-                      : (_en ? 'Video HTTPS link (optional)' : 'رابط الفيديو HTTPS (اختياري)'),
-                  helperText: _mediaType == 'image'
-                      ? (_en
-                          ? 'Direct image link, such as JPG, JPEG, PNG or WEBP'
-                          : 'ضع رابط صورة مباشر، مثل JPG أو JPEG أو PNG أو WEBP')
-                      : (_en
-                          ? 'Direct video link, such as MP4, WEBM or MOV'
-                          : 'ضع رابط فيديو مباشر، مثل MP4 أو WEBM أو MOV'),
-                ),
+                labelText: _mediaType == 'image'
+                    ? (_en
+                        ? 'Image HTTPS link (optional)'
+                        : 'رابط الصورة HTTPS (اختياري)')
+                    : (_en
+                        ? 'Video HTTPS link (optional)'
+                        : 'رابط الفيديو HTTPS (اختياري)'),
+                helperText: _mediaType == 'image'
+                    ? (_en
+                        ? 'Direct image link, such as JPG, JPEG, PNG or WEBP'
+                        : 'ضع رابط صورة مباشر، مثل JPG أو JPEG أو PNG أو WEBP')
+                    : (_en
+                        ? 'Direct video link, such as MP4, WEBM or MOV'
+                        : 'ضع رابط فيديو مباشر، مثل MP4 أو WEBM أو MOV'),
+              ),
             ),
             DropdownButtonFormField<String>(
               initialValue: _mediaType,
