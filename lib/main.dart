@@ -16,6 +16,27 @@ import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'station_data.dart';
 
+bool _isSharedMediaLink(String value) {
+  final uri = Uri.tryParse(value.trim());
+  if (uri == null || uri.scheme != 'https') return false;
+  final host = uri.host.toLowerCase();
+  return host == 'photos.app.goo.gl' ||
+      host == 'photos.google.com' ||
+      host == 'www.facebook.com' ||
+      host == 'facebook.com' ||
+      host == 'm.facebook.com';
+}
+
+Future<void> _openSharedMediaLink(String value) async {
+  final uri = Uri.tryParse(value.trim());
+  if (uri == null || (uri.scheme != 'https' && uri.scheme != 'http')) return;
+  try {
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } catch (e) {
+    debugPrint('Shared media link error: $e');
+  }
+}
+
 final ValueNotifier<Locale> appLocale = ValueNotifier<Locale>(
   const Locale('ar'),
 );
@@ -4678,7 +4699,11 @@ class _ActiveAdsBannerState extends State<ActiveAdsBanner>
   }
 
   Future<void> _openAd(Map<String, dynamic> ad) async {
-    final link = ad['clickUrl']?.toString().trim() ?? '';
+    final clickLink = ad['clickUrl']?.toString().trim() ?? '';
+    final mediaLink = ad['mediaUrl']?.toString().trim() ?? '';
+    final link = clickLink.isNotEmpty
+        ? clickLink
+        : (_isSharedMediaLink(mediaLink) ? mediaLink : '');
 
     if (link.isEmpty) return;
 
@@ -4706,7 +4731,24 @@ class _ActiveAdsBannerState extends State<ActiveAdsBanner>
   @override
   Widget build(BuildContext context) {
     if (_loading || _ads.isEmpty) {
-      return const SizedBox.shrink();
+      return Container(
+        height: 88,
+        margin: const EdgeInsets.symmetric(vertical: 6),
+        decoration: BoxDecoration(
+          color: Colors.black12,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.black12),
+        ),
+        child: Center(
+          child: Text(
+            _loading
+                ? 'جاري تحميل الإعلانات...'
+                : 'مساحة إعلانية / Advertising space',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.black54),
+          ),
+        ),
+      );
     }
 
     return Column(
@@ -4852,7 +4894,7 @@ class _AdminAdPreviewState extends State<_AdminAdPreview> {
   @override
   void initState() {
     super.initState();
-    if (widget.isVideo) _initialize();
+    if (widget.isVideo && !_isSharedMediaLink(widget.mediaUrl)) _initialize();
   }
 
   Future<void> _initialize() async {
@@ -4879,6 +4921,36 @@ class _AdminAdPreviewState extends State<_AdminAdPreview> {
 
   @override
   Widget build(BuildContext context) {
+    if (_isSharedMediaLink(widget.mediaUrl)) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: Colors.black12,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            children: [
+              Icon(
+                widget.isVideo ? Icons.video_library : Icons.image,
+                size: 42,
+              ),
+              const SizedBox(height: 8),
+              const Text('رابط مشاركة خارجي / External share link'),
+              const SizedBox(height: 10),
+              FilledButton.icon(
+                onPressed: () => _openSharedMediaLink(widget.mediaUrl),
+                icon: const Icon(Icons.open_in_new),
+                label: const Text('فتح لمعاينة الوسيط / Open preview'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     if (!widget.isVideo) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
@@ -4960,7 +5032,8 @@ class _AdMediaState extends State<_AdMedia> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    if (widget.active && widget.isVideo) {
+    if (widget.active && widget.isVideo &&
+        !_isSharedMediaLink(widget.mediaUrl)) {
       _initializeVideo();
     }
   }
@@ -4995,7 +5068,8 @@ class _AdMediaState extends State<_AdMedia> with WidgetsBindingObserver {
     super.didUpdateWidget(oldWidget);
 
     if (oldWidget.active != widget.active) {
-      if (widget.active && widget.isVideo) {
+      if (widget.active && widget.isVideo &&
+          !_isSharedMediaLink(widget.mediaUrl)) {
         if (_controller == null && !_failed) {
           _initializeVideo();
         } else if (_controller?.value.isInitialized == true) {
@@ -5027,6 +5101,37 @@ class _AdMediaState extends State<_AdMedia> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    if (_isSharedMediaLink(widget.mediaUrl)) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                widget.isVideo ? Icons.play_circle_outline : Icons.image,
+                size: 48,
+                color: Colors.white,
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'اضغط لمشاهدة الإعلان',
+                style: TextStyle(color: Colors.white),
+              ),
+              TextButton.icon(
+                onPressed: () => _openSharedMediaLink(widget.mediaUrl),
+                icon: const Icon(Icons.open_in_new, color: Colors.white),
+                label: const Text(
+                  'فتح الإعلان',
+                  style: TextStyle(color: Colors.white),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     if (!widget.isVideo) {
       return Image.network(
         widget.mediaUrl,
